@@ -71,6 +71,10 @@ overrides:
   # major.
   "webpack-bundle-analyzer>ws": "^7.5.14"
   "jsdom>ws": "^8.23.0"
+  # GHSA-6jpm-p5cq-9q44 / CVE-2026-140012: input source map sourcesContent
+  # leaks into the output. Fixed in 5.51.3; terser-webpack-plugin and vite
+  # still accept earlier 5.x.
+  "terser": "^5.51.3"
 
 # pnpm 10+ blocks dependency lifecycle scripts by default. pnpm 11 reviews them
 # via `allowBuilds` (the old `onlyBuiltDependencies` was removed). Every package
