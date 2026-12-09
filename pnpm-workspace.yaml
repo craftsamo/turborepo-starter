@@ -75,6 +75,11 @@ overrides:
   # leaks into the output. Fixed in 5.51.3; terser-webpack-plugin and vite
   # still accept earlier 5.x.
   "terser": "^5.51.3"
+  # GHSA-ghv9-86vm-4v8m / CVE-2026-137199 and GHSA-m6qr-m48x-3xhh /
+  # CVE-2026-137198 (fixed in 7.1.0), GHSA-w3gc-668g-rf8f / CVE-2026-137197
+  # (fixed in 7.1.1): command and argument injection on Windows. eslint still
+  # accepts 7.0.x, so require 7.1.1+.
+  "cross-spawn": "^7.1.1"
 
 # pnpm 10+ blocks dependency lifecycle scripts by default. pnpm 11 reviews them
 # via `allowBuilds` (the old `onlyBuiltDependencies` was removed). Every package
