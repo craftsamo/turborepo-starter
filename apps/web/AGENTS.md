@@ -5,6 +5,10 @@ For general rules and code style guidelines, see @AGENTS.md.
 ### Stack
 
 - **Next.js 16** App Router + **React 19** + **Redux Toolkit** + **react-redux**.
+- Next.js changes between releases: before writing Next.js code, read the
+  guide for the installed version in `node_modules/next/dist/docs/` at the
+  repository root (`nodeLinker: hoisted` installs `next` there) and heed its
+  deprecation notices.
 - `next-themes` for theming, `sonner` for toasts (via `@workspace/ui`).
 - UI primitives from `@workspace/ui/components/*`; shared types from
   `@workspace/types/web`.
