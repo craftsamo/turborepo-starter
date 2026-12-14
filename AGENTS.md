@@ -20,6 +20,11 @@ Do not add a `CLAUDE.md` or `CLAUDE.local.md`. Claude Code (v2.1.277+) reads
 `AGENTS.md` directly, but only while no `CLAUDE.md` exists in the working
 directory or any parent.
 
+`apps/web/next.config.ts` sets `agentRules: false`, so `next dev` does not
+write its managed `nextjs-agent-rules` block into `apps/web/AGENTS.md` when it
+detects an AI coding agent. Keep that file hand-written and do not commit the
+block; its Stack section points agents to the installed Next.js docs instead.
+
 ## Skill Routing
 
 When asked to update this fork from the repository configured as the `upstream`

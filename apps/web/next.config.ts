@@ -15,6 +15,13 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ['@workspace/ui'],
 
+  // `next dev` would otherwise write a managed block into the tracked,
+  // hand-written AGENTS.md whenever it detects an AI coding agent, and rewrite
+  // it after each Next.js update that changes the block. With this off, the
+  // next `next dev` also removes a block an earlier run added. AGENTS.md points
+  // agents to the installed Next.js docs itself.
+  agentRules: false,
+
   ...(standaloneOutput && {
     output: 'standalone',
     // Trace from the monorepo root so workspace packages are included.
