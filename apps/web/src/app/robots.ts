@@ -1,8 +1,9 @@
 import type { MetadataRoute } from 'next';
-
-const baseUrl = process.env.WEB_BASE_URL ?? 'http://localhost';
+import { getBaseUrl } from '@/lib/env';
 
 export default function robots(): MetadataRoute.Robots {
+  const baseUrl = getBaseUrl();
+
   return {
     rules: [
       {

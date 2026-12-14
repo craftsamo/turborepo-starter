@@ -6,8 +6,7 @@ import '@workspace/ui/globals.css';
 import { Button } from '@workspace/ui/components/button';
 import { ThemeProvider } from '@/components/Providers';
 import { Center, Container, Heading, HStack, Text, VStack } from '@/components';
-
-const baseUrl = process.env.WEB_BASE_URL ?? 'http://localhost';
+import { getBaseUrl } from '@/lib/env';
 
 const fontSans = Geist({
   subsets: ['latin'],
@@ -21,7 +20,7 @@ const fontMono = Geist_Mono({
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    metadataBase: new URL(baseUrl),
+    metadataBase: new URL(getBaseUrl()),
     title: '404 | Page Not Found',
     description: 'The page you are looking for does not exist.',
   };
