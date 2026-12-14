@@ -7,8 +7,8 @@ import { cn } from '@workspace/ui/lib/utils';
 import '@workspace/ui/globals.css';
 import { bottomNavClearance } from '@/components/Navigation';
 import { ReduxToolProvider, ThemeProvider } from '@/components/Providers';
+import { getBaseUrl } from '@/lib/env';
 
-const baseUrl = process.env.WEB_BASE_URL ?? 'http://localhost';
 const SITE_NAME = 'Turborepo Starter';
 const SITE_DESCRIPTION = 'This is the Turborepo Starter web application.';
 
@@ -29,7 +29,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(baseUrl),
+  metadataBase: new URL(getBaseUrl()),
   applicationName: SITE_NAME,
   title: {
     default: SITE_NAME,
