@@ -7,7 +7,7 @@
   "private": true,
   "scripts": {
     "build": "turbo run build",
-    "postinstall": "node -e \"const fs=require('fs');if(fs.existsSync('.git')&&fs.existsSync('node_modules/@craftsamo/repo-kit'))require('child_process').execFileSync('repo-kit',['agents','sync'],{stdio:'inherit'})\"",
+    "postinstall": "node -e \"const fs=require('fs'),path=require('path'),dir='node_modules/@craftsamo/repo-kit';if(fs.existsSync('.git')&&fs.existsSync(dir)){const bin=require(path.resolve(dir,'package.json')).bin['repo-kit'];require('child_process').execFileSync(process.execPath,[path.join(dir,bin),'agents','sync'],{stdio:'inherit'})}\"",
     "prepare": "node -e \"const f='scripts/install-husky.mjs';if(require('fs').existsSync(f))require('child_process').execFileSync(process.execPath,[f],{stdio:'inherit'})\""
   },
   "devDependencies": {

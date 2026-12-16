@@ -41,11 +41,12 @@ Any workflow of this repository can read `RELEASE_DEPLOY_KEY` and so push to
 `main`; review workflow changes with that in mind. A fork's workflow cannot
 read it.
 
-## Open Source Repositories
+## Public Repositories
 
 Setup's defaults let administrators push to `main` and leave who may open pull
-requests and issues as GitHub has it. This repository is public, so it was set
-up with stricter options:
+requests and issues as GitHub has it. A public repository, such as
+[craftsamo/turborepo-starter](https://github.com/craftsamo/turborepo-starter)
+itself, can be set up with stricter options:
 
 ```sh
 nps "setup.github --admin-bypass pull-request --pull-requests collaborators --issues all"
@@ -66,6 +67,10 @@ nps "setup.github --admin-bypass pull-request --pull-requests collaborators --is
 
 Each option is kept on later runs, so `nps setup.github` without them does not
 undo it.
+
+A private repository whose owner is on GitHub Free cannot protect `main`:
+setup lists the protection under `Not applied` and leaves it out, so
+administrators keep pushing to `main` and `nps release.publish` works there.
 
 Earlier versions named the Ruleset `Starter: protect main`; setup leaves a
 Ruleset of that name alone, so delete it under **Settings → Rules →
