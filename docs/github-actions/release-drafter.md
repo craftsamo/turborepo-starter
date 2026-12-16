@@ -134,10 +134,12 @@ draft does not list yet.
 The workflow pushes the version commit with the `RELEASE_DEPLOY_KEY` deploy
 key, which `nps setup.github` creates; see
 [GitHub Repository Setup](setup-github.md). `nps release.publish` pushes under
-your own account instead, as the Ruleset allows for repository
-administrators. Classic branch protection, which setup falls back to where
-Rulesets are unavailable, has no deploy key bypass: publish with the command
-there.
+your own account instead, which works only while the Ruleset lets
+administrators push to `main`, as setup's default does. Set up with
+`--admin-bypass pull-request` or `never`, as this repository is, publish with
+the workflow; `nps release.sync` cannot push either. Classic branch
+protection, which setup falls back to where Rulesets are unavailable, has no
+deploy key bypass: publish with the command there, under setup's default.
 
 A release published on the Releases page tags the commit the draft targets,
 which still carries the previous version; the workflow then sets the version
