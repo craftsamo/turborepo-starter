@@ -41,6 +41,32 @@ Any workflow of this repository can read `RELEASE_DEPLOY_KEY` and so push to
 `main`; review workflow changes with that in mind. A fork's workflow cannot
 read it.
 
+## Open Source Repositories
+
+Setup's defaults let administrators push to `main` and leave who may open pull
+requests and issues as GitHub has it. This repository is public, so it was set
+up with stricter options:
+
+```sh
+nps "setup.github --admin-bypass pull-request --pull-requests collaborators --issues all"
+```
+
+- `--admin-bypass pull-request` keeps administrators from pushing to `main`;
+  they may still merge a pull request past the rules, which GitHub records.
+  `nps release.publish` and `nps release.sync` then cannot push the version
+  bump, so publish with the Publish Release workflow, whose deploy key still
+  may.
+- `--pull-requests collaborators` lets only collaborators open pull requests,
+  and `--issues all` lets anyone open issues, so an outside contributor reports
+  a bug or proposes a change in an issue. `CONTRIBUTING.md` says so; change it
+  with these options, since `setup community` never rewrites it.
+- A pull request still needs no approval: GitHub never lets authors approve
+  their own pull requests, so with one maintainer `--required-approvals 1`
+  would leave every pull request to a bypass.
+
+Each option is kept on later runs, so `nps setup.github` without them does not
+undo it.
+
 Earlier versions named the Ruleset `Starter: protect main`; setup leaves a
 Ruleset of that name alone, so delete it under **Settings → Rules →
 Rulesets** once `Protect main` is in place.

@@ -82,10 +82,12 @@ full options.
 - **Release**: the Release Drafter workflow drafts the next release with
   repo-kit, and changes collect in the draft until it is published;
   `nps "release.draft --dry-run"` previews the draft. Publishing stays a
-  manual step: `nps release.publish` (or the Publish Release workflow) sets
+  manual step: the Publish Release workflow (or `nps release.publish`) sets
   the root version on `main` to the draft's and publishes the draft on that
-  commit; `nps release.sync` sets the version alone. See
-  `docs/github-actions/release-drafter.md`
+  commit; `nps release.sync` sets the version alone. This repository's
+  `Protect main` Ruleset keeps administrators from pushing to `main`, so
+  publish here with the workflow: the two commands cannot push the version
+  bump from a checkout. See `docs/github-actions/release-drafter.md`
 
 Workspace apps participate by defining `test`, `test:ci`, and `test:e2e`
 package scripts. E2E tasks run concurrently, so each app must isolate ports,
