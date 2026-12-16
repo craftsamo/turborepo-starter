@@ -5,8 +5,7 @@ Thank you for helping. This guide covers how to propose a change, set up the rep
 ## Before you start
 
 - Search the [issues](https://github.com/craftsamo/turborepo-starter/issues) and [pull requests](https://github.com/craftsamo/turborepo-starter/pulls?q=is%3Apr) first, closed ones included.
-- Open an issue before starting a large change or a new feature, so it can be agreed first.
-- A fix for a bug or a documentation error can go straight to a pull request.
+- Only collaborators open pull requests here. Report a bug or propose a change in an issue instead, and a collaborator takes it from there.
 - Report a vulnerability privately as [SECURITY.md](SECURITY.md) describes, not in an issue or pull request.
 
 ## Setup
