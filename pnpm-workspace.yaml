@@ -32,7 +32,9 @@ overrides:
   "postcss-selector-parser": "^7.1.6"
   "flatted": "^3.4.2"
   "handlebars": "^4.7.9"
-  "vite": "^7.3.7"
+  # GHSA-p4f5-76q4-ffq7 / CVE-2026-140097: code execution through a dev server
+  # exposed to the network, fixed in 7.3.8.
+  "vite": "^7.3.8"
   "js-yaml": "^4.3.2"
   "tar": "^7.5.11"
   "rollup": "^4.59.0"
@@ -65,12 +67,10 @@ overrides:
   # still requests an earlier 7.x.
   "serialize-javascript": "^7.1.3"
   # GHSA-37g9-w4hg-h9qr / CVE-2026-140009: memory exhaustion via unbounded
-  # automatic pong responses, fixed in ws 7.5.14 and 8.23.0. Both lines are
-  # in the tree: webpack-bundle-analyzer (pinned by @next/bundle-analyzer)
-  # requests ^7.3.1 and jsdom requests ^8.18.0, so raise each within its own
-  # major.
+  # automatic pong responses, fixed in ws 7.5.14 and 8.23.0.
+  # webpack-bundle-analyzer (pinned by @next/bundle-analyzer) requests ^7.3.1,
+  # so raise it within its own major.
   "webpack-bundle-analyzer>ws": "^7.5.14"
-  "jsdom>ws": "^8.23.0"
   # GHSA-6jpm-p5cq-9q44 / CVE-2026-140012: input source map sourcesContent
   # leaks into the output. Fixed in 5.51.3; terser-webpack-plugin and vite
   # still accept earlier 5.x.
@@ -80,6 +80,12 @@ overrides:
   # (fixed in 7.1.1): command and argument injection on Windows. eslint still
   # accepts 7.0.x, so require 7.1.1+.
   "cross-spawn": "^7.1.1"
+  # GHSA-rfgr-cjwv-66j6 / CVE-2026-137201: ReDoS in range parsing, fixed in
+  # semver 6.3.2 and 7.8.6. Both lines are in the tree: @babel/core and
+  # eslint-plugin-react request ^6.3.1, commitlint, typescript-eslint and sharp
+  # 7.x, so raise each within its own major.
+  "semver@6": "^6.3.2"
+  "semver@7": "^7.8.6"
 
 # pnpm 10+ blocks dependency lifecycle scripts by default. pnpm 11 reviews them
 # via `allowBuilds` (the old `onlyBuiltDependencies` was removed). Every package
