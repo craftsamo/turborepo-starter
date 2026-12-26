@@ -1,4 +1,4 @@
-import { ChartSpline, GalleryVerticalEnd, Github, Home } from 'lucide-react';
+import { ChartSpline, GalleryVerticalEnd, Github, Home, Package } from 'lucide-react';
 import type { NavItem } from '@/components/Navigation';
 
 /**
@@ -12,6 +12,13 @@ export const dashboardItems: NavItem[] = [
     label: 'Overview',
     href: '/dashboard',
     icon: <ChartSpline aria-hidden='true' />,
+    primary: true,
+  },
+  {
+    group: 'Sales',
+    label: 'Orders',
+    href: '/dashboard/orders',
+    icon: <Package aria-hidden='true' />,
     primary: true,
   },
   { group: 'Website', label: 'Home', href: '/', icon: <Home aria-hidden='true' /> },
