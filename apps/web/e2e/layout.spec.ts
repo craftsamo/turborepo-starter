@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   expectExactlyOneVisible,
   expectNoHorizontalOverflow,
@@ -22,10 +22,22 @@ const routes = [
 ] as const;
 
 const toolbar = (page: Page) => page.locator('header[data-variant]');
-const toolbarNav = (page: Page) => toolbar(page).getByRole('navigation');
-const bottomNav = (page: Page) => page.locator('nav[data-variant]');
+const toolbarNav = (page: Page) => toolbar(page).getByRole('navigation', { name: 'Primary' });
 const bottomBar = (page: Page) => page.locator('[data-slot="bottom-bar"]');
+const bottomNav = (page: Page) => bottomBar(page).getByRole('navigation', { name: 'Primary' });
 const screen = (page: Page) => page.locator('main[data-mode]');
+
+/**
+ * Measures only once what slides or grows has settled. A press can cancel a
+ * transition, and one transition can start another.
+ */
+const settle = (locator: Locator) =>
+  locator.evaluate(async (el) => {
+    const running = () => el.getAnimations({ subtree: true });
+    while (running().length > 0) {
+      await Promise.allSettled(running().map((animation) => animation.finished));
+    }
+  });
 
 for (const { path, heading } of routes) {
   test.describe(`layout invariants: ${path}`, () => {
@@ -63,9 +75,7 @@ for (const { path, heading } of routes) {
       // The bar slides back in at the end of the page; measure it once its
       // transform transition has finished.
       await expect(bottomBar(page)).not.toHaveAttribute('data-hidden');
-      await bottomBar(page).evaluate((el) =>
-        Promise.all(el.getAnimations().map((animation) => animation.finished)),
-      );
+      await settle(bottomBar(page));
 
       const footer = screen(page).locator(':scope > [data-slot="footer"]:last-child');
       if ((await footer.count()) > 0) {
@@ -103,7 +113,7 @@ test.describe('layout invariants: bottom bar clearance', () => {
     if (!floating) return;
 
     // The bar sits at the top of the page, so wait for any transition to settle.
-    await bar.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    await settle(bar);
     const labels = await bar.getAttribute('data-labels');
     const { px, footprint } = await bar.evaluate((el) => {
       const probe = document.createElement('div');
@@ -173,7 +183,7 @@ test.describe('layout invariants: floating bottom bar', () => {
     await bar.getByRole('link').first().focus();
     await scrollToSection(2);
     await expect(bar).toHaveAttribute('data-hidden', 'true');
-    await bar.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    await settle(bar);
     const box = await bar.boundingBox();
     expect(box!.y + box!.height, 'focused bar must stay inside the viewport').toBeLessThanOrEqual(
       page.viewportSize()!.height,

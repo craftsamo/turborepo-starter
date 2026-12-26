@@ -1,14 +1,36 @@
 import '@testing-library/dom';
-import { within } from '@testing-library/react';
-import { act, render, screen } from '../../testUtils';
-import { BottomNav, navItems } from '../../../components/Navigation';
+import { act, render, screen, userEvent, within } from '../../testUtils';
 import { ToolbarLink } from '../../../components/Navigation/ToolbarLink';
+import { BottomNav, navItems, type BottomNavProps } from '../../../components/Navigation';
 
+let pathname = '/showcase/streaming';
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/showcase/streaming',
+  usePathname: () => pathname,
 }));
 
-const getBar = () => document.querySelector('[data-slot="bottom-bar"]');
+const getBar = () => document.querySelector<HTMLElement>('[data-slot="bottom-bar"]');
+const getTabs = () => screen.getByRole('navigation', { name: 'Primary' });
+
+const names = (element: HTMLElement) =>
+  within(element)
+    .getAllByRole('link')
+    .map((link) => link.textContent);
+
+const Bar = (props: Partial<BottomNavProps>) => (
+  <>
+    <BottomNav items={navItems} {...props} />
+    <button type='button'>On the page</button>
+  </>
+);
+
+const renderBar = async (props?: Partial<BottomNavProps>) => {
+  // A link prefetches when the pointer reaches it.
+  const { rerender, unmount } = render(<Bar {...props} />, {
+    router: { prefetch: async () => {} },
+  });
+  await act(async () => {});
+  return { rerender: () => rerender(<Bar {...props} />), unmount, user: userEvent.setup() };
+};
 
 /** Runs `run` with a scrollable `main[data-mode]` on the page, removing it afterwards. */
 const withScreen = async (
@@ -34,12 +56,14 @@ const withScreen = async (
   }
 };
 
+beforeEach(() => {
+  pathname = '/showcase/streaming';
+});
+
 describe('BottomNav hide on scroll', () => {
   it('slides the floating bar away on scroll down and back on scroll up', async () => {
     await withScreen(async (scrollTo) => {
-      await act(async () => {
-        render(<BottomNav items={navItems} variant='floating' />);
-      });
+      await renderBar({ variant: 'floating' });
 
       expect(getBar()).not.toHaveAttribute('data-hidden');
       scrollTo(400);
@@ -55,22 +79,18 @@ describe('BottomNav hide on scroll', () => {
 
   it('shows the hidden bar again when focus enters it', async () => {
     await withScreen(async (scrollTo) => {
-      await act(async () => {
-        render(<BottomNav items={navItems} variant='floating' />);
-      });
+      await renderBar({ variant: 'floating' });
 
       scrollTo(1000);
       expect(getBar()).toHaveAttribute('data-hidden', 'true');
-      act(() => screen.getByRole('link', { name: 'Showcase' }).focus());
+      act(() => within(getTabs()).getByRole('link', { name: 'Showcase' }).focus());
       expect(getBar()).not.toHaveAttribute('data-hidden');
     });
   });
 
   it('never hides the docked bar', async () => {
     await withScreen(async (scrollTo) => {
-      await act(async () => {
-        render(<BottomNav items={navItems} />);
-      });
+      await renderBar({ variant: 'docked' });
 
       scrollTo(1000);
       expect(getBar()).not.toHaveAttribute('data-hidden');
@@ -78,60 +98,42 @@ describe('BottomNav hide on scroll', () => {
   });
 });
 
-describe('BottomNav', () => {
-  it('keeps the parent navigation item active on a nested route', async () => {
-    await act(async () => {
-      render(<BottomNav items={navItems} />);
-    });
+describe('BottomNav tabs', () => {
+  it('has a tab for every item, and marks the parent of a page without one', async () => {
+    await renderBar();
 
-    expect(screen.getByRole('link', { name: 'Showcase' })).toHaveAttribute('aria-current', 'page');
+    expect(names(getTabs())).toEqual(navItems.map(({ label }) => label));
+    expect(within(getTabs()).getByRole('link', { current: 'page' })).toHaveTextContent('Showcase');
   });
 
   it.each(['docked', 'floating'] as const)(
-    'keeps only destination links inside the navigation landmark (%s)',
+    'keeps only destination links inside the navigation landmarks (%s)',
     async (variant) => {
-      await act(async () => {
-        render(<BottomNav items={navItems} variant={variant} />);
-      });
+      await renderBar({ variant });
 
-      const nav = screen.getByRole('navigation');
-      const button = screen.getByRole('button', { name: 'Toggle color theme' });
-
-      expect(within(nav).getAllByRole('link')).toHaveLength(navItems.length);
-      expect(within(nav).queryByRole('button')).toBeNull();
-      expect(nav).not.toContainElement(button);
+      for (const nav of screen.getAllByRole('navigation')) {
+        expect(within(nav).queryByRole('button')).toBeNull();
+      }
+      expect(screen.getByRole('button', { name: 'Toggle color theme' })).toBeInTheDocument();
     },
   );
 
-  it('names every tab by its label in floating mode', async () => {
-    await act(async () => {
-      render(<BottomNav items={navItems} variant='floating' />);
-    });
-
-    const names = within(screen.getByRole('navigation'))
-      .getAllByRole('link')
-      .map((link) => link.textContent);
-
-    // Whether the labels are visible is a layout question for the VRT shots.
-    expect(names).toEqual(navItems.map((item) => item.label));
-  });
-
   it.each(['docked', 'floating'] as const)(
-    'keeps hidden labels as accessible names when %s',
+    'keeps its names without labels (%s)',
     async (variant) => {
-      await act(async () => {
-        render(<BottomNav items={navItems} variant={variant} labels='hidden' />);
-      });
+      await renderBar({ variant, labels: 'hidden' });
 
-      for (const item of navItems) {
-        expect(screen.getByRole('link', { name: item.label })).toBeInTheDocument();
+      for (const name of ['Home', 'Showcase', 'GitHub']) {
+        expect(within(getTabs()).getByRole('link', { name })).toBeInTheDocument();
       }
-      expect(screen.getByRole('button', { name: 'Toggle color theme' })).toBeInTheDocument();
+      // Whether the bar is low then is a question for the layout spec.
       expect(getBar()).toHaveAttribute('data-labels', 'hidden');
     },
   );
+});
 
-  it('marks the parent toolbar item active on a nested route', async () => {
+describe('ToolbarLink', () => {
+  it('marks the parent item active on a nested route', async () => {
     await act(async () => {
       render(<ToolbarLink href='/showcase' label='Showcase' />);
     });
