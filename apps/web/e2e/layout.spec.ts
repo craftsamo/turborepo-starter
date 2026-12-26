@@ -21,7 +21,7 @@ const routes = [
   { path: '/showcase/streaming', heading: 'Watch the server arrive in stages.' },
 ] as const;
 
-const toolbar = (page: Page) => page.locator('header[data-variant]');
+const toolbar = (page: Page) => page.locator('[data-slot="toolbar"]');
 const toolbarNav = (page: Page) => toolbar(page).getByRole('navigation', { name: 'Primary' });
 /** On a phone the bar with the tabs; from sm up only the tools, in the corner. */
 const bottomBar = (page: Page) => page.locator('[data-slot="bottom-bar"]');
@@ -59,6 +59,12 @@ const addTabs = (page: Page, count: number) =>
       const tab = list.lastElementChild!;
       for (let i = 0; i < copies; i += 1) list.append(tab.cloneNode(true));
     }, count);
+
+/** Scrolls away from both ends of the page, where a floating bar always shows. */
+const scrollToMiddle = (page: Page) =>
+  screen(page).evaluate((el) =>
+    el.scrollTo({ top: (el.scrollHeight - el.clientHeight) / 2, behavior: 'instant' }),
+  );
 
 for (const { path, heading } of routes) {
   test.describe(`layout invariants: ${path}`, () => {
@@ -280,5 +286,62 @@ test.describe('layout invariants: tabs of the top bar', () => {
     }).toPass();
 
     await expect(arrow).toHaveCSS('opacity', '0');
+  });
+});
+
+test.describe('layout invariants: floating top bar', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/showcase');
+    test.skip(!(await toolbarNav(page).isVisible()), 'below sm the top bar is docked');
+  });
+
+  test('is in the middle, and no wider than the column of the page', async ({ page }) => {
+    const { width } = page.viewportSize()!;
+    // The content is the capsule; the header around it lets presses through.
+    const bar = (await toolbar(page).locator(':scope > *').boundingBox())!;
+    expect(bar.x + bar.width / 2, 'middle').toBeCloseTo(width / 2, 0);
+    expect(bar.y, 'below the edge').toBeGreaterThan(0);
+
+    // As many tabs as a large project could have.
+    await addTabs(page, 12);
+
+    const wide = (await toolbar(page).locator(':scope > *').boundingBox())!;
+    expect(wide.width, 'it grew').toBeGreaterThan(bar.width);
+    expect(wide.x, 'left edge').toBeGreaterThanOrEqual(0);
+    expect(wide.x + wide.width, 'right edge').toBeLessThanOrEqual(width);
+    expect(wide.width, 'the column and its own padding').toBeLessThanOrEqual(1088);
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test('leaves a page the room to begin right below it', async ({ page }) => {
+    await page.goto('/');
+    const bar = (await toolbar(page).locator(':scope > *').boundingBox())!;
+    const first = (await screen(page).locator(':scope > :first-child').boundingBox())!;
+
+    expect(first.y - (bar.y + bar.height), 'gap to the first section').toBeCloseTo(0, 0);
+  });
+
+  test('slides away on the way down, and the tools stay in the corner', async ({ page }) => {
+    const tools = bottomBar(page);
+    const [barBox, toolsBox] = await Promise.all([
+      toolbar(page).boundingBox(),
+      tools.boundingBox(),
+    ]);
+
+    // Retry until hydration has attached the scroll listener.
+    await expect(async () => {
+      await screen(page).evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }));
+      await scrollToMiddle(page);
+      await expect(toolbar(page)).toHaveAttribute('data-hidden', 'true', { timeout: 500 });
+    }).toPass();
+    await settle(toolbar(page));
+    const away = (await toolbar(page).boundingBox())!;
+    expect(away.y + away.height, 'nothing of the bar is left').toBeLessThanOrEqual(0);
+    expect(await tools.boundingBox(), 'the tools').toEqual(toolsBox);
+
+    // Focus brings it back, and it stays while the page scrolls on.
+    await toolbar(page).getByRole('link').first().focus();
+    await settle(toolbar(page));
+    expect(await toolbar(page).boundingBox(), 'the bar is back').toEqual(barBox);
   });
 });

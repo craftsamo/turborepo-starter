@@ -27,6 +27,14 @@ export const bottomNavClearance = [
 ].join(' ');
 
 /**
+ * Defines `--top-nav-clearance` on the element it is applied to (the `<body>`)
+ * while a floating top bar lies over the page: its 1rem offset and its 3.5rem
+ * height. Below `sm` that bar is docked, so it is unset there.
+ */
+export const topNavClearance =
+  'sm:has-[[data-slot=toolbar][data-variant=floating]]:[--top-nav-clearance:calc(4.5rem+env(safe-area-inset-top))]';
+
+/**
  * The timing of what grows or moves: quick to start, long to settle, like the
  * sheets of iOS.
  */

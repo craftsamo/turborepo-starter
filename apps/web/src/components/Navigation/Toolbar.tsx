@@ -7,43 +7,44 @@ import { cva } from 'class-variance-authority';
 import { cn } from '@workspace/ui/lib/utils';
 import Logo from '../../../public/image/logo.svg';
 import { Container } from '../Container';
-import { HStack } from '../Stack';
 import { findCurrent } from './selectItems';
-import { currentFill, currentText, navigationSurfaceVariants, restingText } from './styles';
+import { currentFill, currentText, navigationSurfaceVariants, restingText, timing } from './styles';
 import { TabRow } from './TabRow';
 import type { NavItem, ToolbarProps } from './types';
+import { useHideOnScroll } from './useHideOnScroll';
 
-const toolbarVariants = cva('relative z-40', {
-  variants: {
-    variant: {
-      docked: 'border-b pt-[env(safe-area-inset-top)]',
-      floating: 'fixed inset-x-0 top-[calc(1.5rem+env(safe-area-inset-top))]',
-    },
-  },
-  defaultVariants: {
-    variant: 'docked',
-  },
-});
-
-const toolbarSurfaceVariants = cva('h-12 sm:h-16', {
+const toolbarVariants = cva('relative z-40 border-b bg-background pt-[env(safe-area-inset-top)]', {
   variants: {
     variant: {
       docked: '',
-      floating: 'rounded-full px-2',
+      floating:
+        'transition-[translate] sm:pointer-events-none sm:fixed sm:inset-x-0 sm:top-[calc(1rem+env(safe-area-inset-top))] sm:border-0 sm:bg-transparent sm:px-4 sm:pt-0 sm:data-hidden:not-focus-within:-translate-y-[calc(100%+1rem+env(safe-area-inset-top))]',
     },
   },
-  defaultVariants: {
-    variant: 'docked',
+});
+
+/** The content of the bar, on the column of the page or as wide as it is itself. */
+const contentVariants = cva('relative flex h-12 items-center', {
+  variants: {
+    variant: {
+      docked: 'sm:h-16',
+      floating:
+        'sm:pointer-events-auto sm:h-14 sm:w-fit sm:max-w-[min(100%,68rem)] sm:px-2 lg:px-2',
+    },
   },
 });
 
 /**
  * Top bar shown on every viewport. It always carries the logo, which leads home,
  * and from `sm` up a tab for every other item, which the `BottomNav` has on a
- * phone. The tabs scroll sideways past `visibleTabs`. Docked mode stays in the
- * app-shell flow while floating mode overlays the viewport as an inset capsule.
- * `surface` picks an opaque or a glass fill. Both modes clear the top safe-area
- * inset, which `viewport-fit=cover` lets the page reach on notched devices.
+ * phone. The tabs scroll sideways past `visibleTabs`.
+ *
+ * Docked, it stays in the app-shell flow, on the column of the page; floating, it
+ * is a capsule in the middle, as wide as what it carries and at most as that
+ * column, and slides away while the page scrolls down (see `useHideOnScroll`).
+ * Below `sm` it is always docked, since a capsule with only the logo would cover
+ * more than it shows. Both clear the top safe-area inset, which
+ * `viewport-fit=cover` lets the page reach on notched devices.
  */
 export const Toolbar = ({
   items,
@@ -54,6 +55,8 @@ export const Toolbar = ({
   visibleTabs = 3,
 }: ToolbarProps) => {
   const pathname = usePathname();
+  const { hidden, show } = useHideOnScroll(pathname);
+  const docked = variant === 'docked';
   const onlyIcons = labels === 'hidden';
 
   const tabs = items.filter((item) => item.href !== '/');
@@ -81,58 +84,60 @@ export const Toolbar = ({
 
   return (
     <header
+      data-slot='toolbar'
+      data-variant={variant}
+      data-hidden={(!docked && hidden) || undefined}
+      onFocus={show}
       className={cn(
         toolbarVariants({ variant }),
-        variant === 'docked' && navigationSurfaceVariants({ variant, surface }),
+        docked ? navigationSurfaceVariants({ variant, surface }) : timing,
       )}
-      data-variant={variant}
     >
-      <Container>
-        <HStack
-          asChild
-          justify='between'
+      <Container className={contentVariants({ variant })}>
+        {!docked && (
+          <span
+            aria-hidden='true'
+            className={cn(
+              navigationSurfaceVariants({ variant, surface }),
+              'absolute inset-0 hidden rounded-full sm:block',
+            )}
+          />
+        )}
+        <Link
+          href='/'
           className={cn(
-            toolbarSurfaceVariants({ variant }),
-            variant === 'floating' && navigationSurfaceVariants({ variant, surface }),
+            'relative -ml-2 flex h-10 shrink-0 items-center gap-2 rounded-full px-2 transition-colors hover:bg-foreground/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pr-1 sm:pl-3',
+            docked ? 'sm:-ml-3' : 'sm:ml-0',
           )}
         >
-          <div>
-            <Link
-              href='/'
-              className={cn(
-                'flex shrink-0 items-center gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                variant === 'docked' && '-ml-2',
-              )}
-            >
-              <Image className='size-5' src={Logo} alt='turborepo-starter-logo' />
-              <p className='text-base font-bold'>Turborepo Starter</p>
-            </Link>
+          <Image className='size-5' src={Logo} alt='turborepo-starter-logo' />
+          <p className='text-base font-bold sm:text-sm'>Turborepo Starter</p>
+        </Link>
 
-            <TabRow
-              current={current?.href}
-              className={cn(
-                'hidden sm:block',
-                // Without anything after it, the label of the last tab ends with the column.
-                end ? 'sm:mr-4 sm:ml-auto' : variant === 'docked' && 'sm:-mr-4',
-              )}
-            >
-              <nav aria-label='Primary' className='w-max'>
-                {/* No `ul`, which may not have the box around the rest. That is as wide as the part
+        <TabRow
+          current={current?.href}
+          className={cn(
+            'hidden sm:block',
+            docked && 'sm:ml-auto',
+            // Without anything after it, the label of the last tab ends with the column.
+            end ? 'sm:mr-4' : docked && 'sm:-mr-4',
+          )}
+        >
+          <nav aria-label='Primary' className='w-max'>
+            {/* No `ul`, which may not have the box around the rest. That is as wide as the part
                   of the next tab that shows, and the rest runs out of it. */}
-                <div role='list' className='flex gap-0.5'>
-                  {tabs.slice(0, visibleTabs).map(renderTab)}
-                  {tabs.length > visibleTabs && (
-                    <div className={cn('flex gap-0.5', onlyIcons ? 'w-14' : 'w-20')}>
-                      {tabs.slice(visibleTabs).map(renderTab)}
-                    </div>
-                  )}
+            <div role='list' className='flex gap-0.5'>
+              {tabs.slice(0, visibleTabs).map(renderTab)}
+              {tabs.length > visibleTabs && (
+                <div className={cn('flex gap-0.5', onlyIcons ? 'w-14' : 'w-20')}>
+                  {tabs.slice(visibleTabs).map(renderTab)}
                 </div>
-              </nav>
-            </TabRow>
+              )}
+            </div>
+          </nav>
+        </TabRow>
 
-            {end && <div className='hidden shrink-0 items-center sm:flex'>{end}</div>}
-          </div>
-        </HStack>
+        {end && <div className='relative hidden shrink-0 items-center sm:flex'>{end}</div>}
       </Container>
     </header>
   );
