@@ -1,12 +1,11 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cva } from 'class-variance-authority';
 import { cn } from '@workspace/ui/lib/utils';
-import Logo from '../../../public/image/logo.svg';
 import { Container } from '../Container';
+import { Brand } from './Brand';
 import { CurrentPill, pillScope, pillTab } from './CurrentPill';
 import { NavBadge } from './NavBadge';
 import { findCurrent } from './selectItems';
@@ -108,17 +107,10 @@ export const Toolbar = ({
             )}
           />
         )}
-        <Link
-          href='/'
+        <Brand
           onNavigate={goTo('/')}
-          className={cn(
-            'relative -ml-2 flex h-10 shrink-0 items-center gap-2 rounded-full px-2 transition-colors hover:bg-foreground/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pr-1 sm:pl-3',
-            docked ? 'sm:-ml-3' : 'sm:ml-0',
-          )}
-        >
-          <Image className='size-5' src={Logo} alt='turborepo-starter-logo' />
-          <p className='text-base font-bold sm:text-sm'>Turborepo Starter</p>
-        </Link>
+          className={cn('-ml-2 sm:pr-1', docked ? 'sm:-ml-3' : 'sm:ml-0')}
+        />
 
         <TabRow
           current={current?.href}
