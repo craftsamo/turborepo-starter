@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { hasVrtBaselines, isVrtPlatform, isVrtUpdate, vrt } from '@workspace/playwright';
+import { expand } from './disclosure';
 
 /**
  * Visual regression — pixel-level comparison against committed baselines for
@@ -59,6 +60,15 @@ const shots: ReadonlyArray<{
         await expect(menu).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
       }).toPass();
       // Takes the pointer from the item it would light up.
+      await page.mouse.move(0, 0);
+    },
+  },
+  {
+    path: '/showcase',
+    slug: 'preferences',
+    ready: async (page) => {
+      await expand(page.getByRole('button', { name: 'Preferences' }));
+      // Takes the pointer from the button it would light up.
       await page.mouse.move(0, 0);
     },
   },
