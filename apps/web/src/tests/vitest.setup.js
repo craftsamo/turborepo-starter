@@ -3,8 +3,6 @@
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
 
-globalThis.setImmediate = vi.useRealTimers;
-
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
   value: vi.fn().mockImplementation((query) => ({
