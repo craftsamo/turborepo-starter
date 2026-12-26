@@ -133,6 +133,22 @@ test.describe('layout invariants: snap mode', () => {
 });
 
 test.describe('layout invariants: floating bottom bar', () => {
+  test('lets presses through to the page beside its theme button', async ({ page }) => {
+    await page.goto('/showcase');
+    await expect(page.getByRole('heading', { name: routes[1].heading })).toBeVisible();
+    const box = await page
+      .locator('[data-slot="bottom-bar"][data-variant="floating"]')
+      .boundingBox();
+    test.skip(!box, 'the floating bottom bar shows only below sm');
+
+    // The theme button stands above the bar at its right end; the rest of that line is empty.
+    const hitsPage = await page.evaluate(
+      ([x, y]) => !!document.elementFromPoint(x!, y!)?.closest('main'),
+      [box!.x + 20, box!.y + 20],
+    );
+    expect(hitsPage, 'the empty line above the bar must not take presses').toBe(true);
+  });
+
   test('stays on screen while focus is inside it', async ({ page }) => {
     // The showcase is long enough on mobile to scroll away from both ends.
     await page.goto('/showcase');
