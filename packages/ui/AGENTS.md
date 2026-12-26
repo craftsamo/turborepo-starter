@@ -42,6 +42,20 @@ Always import via these subpaths; never deep-import via relative paths from
 - Keep route-specific UI in `apps/web`; this package is for reusable primitives
   only. Don't pre-abstract — extract only when a second consumer appears.
 
+### Components from shadcn/ui
+
+`pnpm dlx shadcn@latest add <name>`, run in this package, writes a component into
+`src/components/`.
+
+- Its imports name two packages that are not used here. Take `cn` from
+  `@workspace/ui/lib/utils` and each primitive from a package of its own:
+  `import * as TabsPrimitive from '@radix-ui/react-tabs'`.
+- Let it overwrite no file that is here already. `chart.tsx` differs from the
+  original on purpose: the labels of the axes get their color from the class that
+  Recharts gives them now, and a chart that has the focus shows it.
+- Extend a component where it is used, with its props and `className`. Change the
+  file itself only for what every consumer needs, and say so here.
+
 ### Build & verify
 
 `@workspace/ui` has no `build` script (it is transpiled by `apps/web` via

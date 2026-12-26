@@ -38,11 +38,15 @@ subpath scheme.
    - Pure utility (`cn`, formatters) → `src/lib/<name>.ts`
 
 2. **Prefer the shadcn CLI** when the component exists in the registry:
+
    ```
-   cd apps/web && pnpm dlx shadcn@latest add <component>
+   cd packages/ui && pnpm dlx shadcn@latest add <component>
    ```
+
    This writes the file into `packages/ui/src/components/` (per
-   `apps/web/components.json`) and wires the subpath export automatically.
+   `packages/ui/components.json`) and wires the subpath export automatically. Its
+   imports need a change afterwards: see "Components from shadcn/ui" in
+   `packages/ui/AGENTS.md`.
 
 3. **For a hand-written primitive**, mirror the existing pattern in
    `src/components/button.tsx`:
@@ -63,7 +67,7 @@ subpath scheme.
    - `@workspace/ui/components/*` → `./src/components/*.tsx`
    - `@workspace/ui/hooks/*` → `./src/hooks/*.ts`
    - `@workspace/ui/lib/*` → `./src/lib/*.ts`
-   Just create the file; the export resolves automatically.
+     Just create the file; the export resolves automatically.
 
 6. **Accessibility**: lean on Radix semantics, keyboard support, focus
    management, and `aria-*` where Radix doesn't cover it.
