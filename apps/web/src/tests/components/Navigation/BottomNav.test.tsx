@@ -152,15 +152,39 @@ describe('BottomNav tools', () => {
     onPress,
   });
 
-  it('has a button for each', async () => {
-    const onPress = vi.fn();
-    change = (own) => [language(onPress), ...own];
-    const { user } = await renderBar();
+  it('has a single tool itself', async () => {
+    await renderBar();
 
-    await user.click(screen.getByRole('button', { name: 'Switch to Japanese' }));
+    expect(screen.getByRole('button', { name: 'Toggle color theme' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Preferences' })).toBeNull();
+  });
+
+  it('stows several behind one button, and leaves them open after a press', async () => {
+    const onPress = vi.fn();
+    change = (tools) => [language(onPress), ...tools];
+    const { user } = await renderBar();
+    const button = screen.getByRole('button', { name: 'Preferences' });
+    const tool = screen.getByRole('button', { name: 'Switch to Japanese' });
+    expect(tool.closest('[inert]')).not.toBeNull();
+
+    await user.click(button);
+    expect(tool.closest('[inert]')).toBeNull();
+    await user.click(tool);
 
     expect(onPress).toHaveBeenCalledOnce();
-    expect(screen.getByRole('button', { name: 'Toggle color theme' })).toBeInTheDocument();
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it.each(['a press on the page', 'Escape'])('puts them away on %s', async (what) => {
+    change = (tools) => [language(), ...tools];
+    const { user } = await renderBar();
+    const button = screen.getByRole('button', { name: 'Preferences' });
+    await user.click(button);
+
+    if (what === 'Escape') await user.keyboard('{Escape}');
+    else await user.click(screen.getByRole('button', { name: 'On the page' }));
+
+    expect(button).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('leaves no line for them when there are none', async () => {

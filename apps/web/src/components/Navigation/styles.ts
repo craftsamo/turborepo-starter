@@ -27,6 +27,13 @@ export const bottomNavClearance = [
 ].join(' ');
 
 /**
+ * The timing of what grows or moves: quick to start, long to settle, like the
+ * sheets of iOS.
+ */
+export const timing =
+  'duration-350 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none';
+
+/**
  * Shared surface treatment so the top and bottom chrome stay visually aligned.
  *
  * `glass` follows the system glass of iOS and macOS: a thin translucent fill

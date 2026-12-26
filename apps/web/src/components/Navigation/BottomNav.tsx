@@ -7,6 +7,7 @@ import { cn } from '@workspace/ui/lib/utils';
 import { BottomTools } from './BottomTools';
 import { navigationSurfaceVariants } from './styles';
 import type { BottomNavProps } from './types';
+import { useDisclosure } from './useDisclosure';
 import { useHideOnScroll } from './useHideOnScroll';
 import { useNavTools } from './useNavTools';
 
@@ -94,6 +95,7 @@ export const BottomNav = ({
 }: BottomNavProps) => {
   const pathname = usePathname();
   const tools = useNavTools();
+  const toolbox = useDisclosure();
   const { hidden, show } = useHideOnScroll(pathname);
   const docked = variant === 'docked';
 
@@ -103,7 +105,7 @@ export const BottomNav = ({
       data-variant={variant}
       data-labels={labels}
       data-bare={tools.length === 0 || undefined}
-      data-hidden={(!docked && hidden) || undefined}
+      data-hidden={(!docked && hidden && !toolbox.open) || undefined}
       onFocus={show}
       className={cn(
         bottomBarVariants({ variant }),
@@ -155,7 +157,7 @@ export const BottomNav = ({
       </nav>
       {tools.length > 0 && (
         <div className={cn('relative', docked && 'flex items-center max-sm:pr-1')}>
-          <BottomTools tools={tools} surface={surface} docked={docked} />
+          <BottomTools tools={tools} toolbox={toolbox} surface={surface} docked={docked} />
         </div>
       )}
     </div>
