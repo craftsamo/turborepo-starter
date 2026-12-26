@@ -1,5 +1,7 @@
+import { Suspense } from 'react';
 import { ChartSpline, GalleryVerticalEnd, Github, Home, Package } from 'lucide-react';
 import type { NavItem } from '@/components/Navigation';
+import { OrdersToShip } from './_components/OrdersToShip';
 
 /**
  * Where the navigation of the dashboard leads. A phone has tabs for the ones marked
@@ -20,6 +22,11 @@ export const dashboardItems: NavItem[] = [
     href: '/dashboard/orders',
     icon: <Package aria-hidden='true' />,
     primary: true,
+    badge: (
+      <Suspense>
+        <OrdersToShip />
+      </Suspense>
+    ),
   },
   { group: 'Website', label: 'Home', href: '/', icon: <Home aria-hidden='true' /> },
   {
