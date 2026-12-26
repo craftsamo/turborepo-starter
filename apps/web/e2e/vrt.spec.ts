@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { hasVrtBaselines, isVrtPlatform, isVrtUpdate, vrt } from '@workspace/playwright';
+import { connectedWallet } from './connectedWallet';
 
 /**
  * Visual regression — pixel-level comparison against committed baselines for
@@ -18,6 +19,8 @@ import { hasVrtBaselines, isVrtPlatform, isVrtUpdate, vrt } from '@workspace/pla
 const shots: ReadonlyArray<{
   path: string;
   slug: string;
+  /** Runs before the page is opened. */
+  setup?: (page: Page) => Promise<void>;
   ready: (page: Page) => Promise<void>;
 }> = [
   {
@@ -71,6 +74,11 @@ const shots: ReadonlyArray<{
       await expect(page.getByText('No wallet found')).toBeVisible();
     },
   },
+  {
+    path: '/showcase/wallet',
+    slug: 'wallet-connected',
+    ...connectedWallet,
+  },
 ];
 
 test.describe('visual regression', () => {
@@ -81,9 +89,10 @@ test.describe('visual regression', () => {
   );
 
   for (const colorScheme of ['light', 'dark'] as const) {
-    for (const { path, slug, ready } of shots) {
+    for (const { path, slug, setup, ready } of shots) {
       test(`${slug} (${colorScheme})`, async ({ page }) => {
         await page.emulateMedia({ colorScheme });
+        await setup?.(page);
         await page.goto(path);
         await ready(page);
         await vrt(page, `${slug}-${colorScheme}.png`);
