@@ -7,10 +7,12 @@ import { cva } from 'class-variance-authority';
 import { cn } from '@workspace/ui/lib/utils';
 import Logo from '../../../public/image/logo.svg';
 import { Container } from '../Container';
+import { CurrentPill, pillScope, pillTab } from './CurrentPill';
 import { findCurrent } from './selectItems';
-import { currentFill, currentText, navigationSurfaceVariants, restingText, timing } from './styles';
+import { navigationSurfaceVariants, restingText, timing } from './styles';
 import { TabRow } from './TabRow';
 import type { NavItem, ToolbarProps } from './types';
+import { useActivePath } from './useActivePath';
 import { useHideOnScroll } from './useHideOnScroll';
 
 const toolbarVariants = cva('relative z-40 border-b bg-background pt-[env(safe-area-inset-top)]', {
@@ -54,26 +56,25 @@ export const Toolbar = ({
   labels = 'visible',
   visibleTabs = 3,
 }: ToolbarProps) => {
-  const pathname = usePathname();
-  const { hidden, show } = useHideOnScroll(pathname);
+  const { path, goTo } = useActivePath();
+  const { hidden, show } = useHideOnScroll(usePathname());
   const docked = variant === 'docked';
   const onlyIcons = labels === 'hidden';
 
   const tabs = items.filter((item) => item.href !== '/');
-  const current = findCurrent(tabs, pathname);
+  const current = findCurrent(tabs, path);
 
   const renderTab = (tab: NavItem) => (
     <div key={tab.href} role='listitem' className='shrink-0'>
       <Link
         href={tab.href}
+        onNavigate={goTo(tab.href)}
         aria-current={tab === current ? 'page' : undefined}
         {...(tab.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
         className={cn(
           'flex h-10 min-w-10 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&_svg]:size-4 [&_svg]:shrink-0',
           onlyIcons ? 'px-0 [&_svg]:size-5' : 'pl-3.5',
-          tab === current
-            ? [currentFill, currentText]
-            : [restingText, 'hover:bg-foreground/[0.04]'],
+          tab === current ? pillTab : [restingText, 'hover:bg-foreground/[0.04]'],
         )}
       >
         {tab.icon}
@@ -105,6 +106,7 @@ export const Toolbar = ({
         )}
         <Link
           href='/'
+          onNavigate={goTo('/')}
           className={cn(
             'relative -ml-2 flex h-10 shrink-0 items-center gap-2 rounded-full px-2 transition-colors hover:bg-foreground/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pr-1 sm:pl-3',
             docked ? 'sm:-ml-3' : 'sm:ml-0',
@@ -123,18 +125,21 @@ export const Toolbar = ({
             end ? 'sm:mr-4' : docked && 'sm:-mr-4',
           )}
         >
-          <nav aria-label='Primary' className='w-max'>
-            {/* No `ul`, which may not have the box around the rest. That is as wide as the part
+          <div className={cn('relative w-max', pillScope)}>
+            <CurrentPill shown={!!current} />
+            <nav aria-label='Primary'>
+              {/* No `ul`, which may not have the box around the rest. That is as wide as the part
                   of the next tab that shows, and the rest runs out of it. */}
-            <div role='list' className='flex gap-0.5'>
-              {tabs.slice(0, visibleTabs).map(renderTab)}
-              {tabs.length > visibleTabs && (
-                <div className={cn('flex gap-0.5', onlyIcons ? 'w-14' : 'w-20')}>
-                  {tabs.slice(visibleTabs).map(renderTab)}
-                </div>
-              )}
-            </div>
-          </nav>
+              <div role='list' className='relative flex gap-0.5'>
+                {tabs.slice(0, visibleTabs).map(renderTab)}
+                {tabs.length > visibleTabs && (
+                  <div className={cn('flex gap-0.5', onlyIcons ? 'w-14' : 'w-20')}>
+                    {tabs.slice(visibleTabs).map(renderTab)}
+                  </div>
+                )}
+              </div>
+            </nav>
+          </div>
         </TabRow>
 
         {end && <div className='relative hidden shrink-0 items-center sm:flex'>{end}</div>}

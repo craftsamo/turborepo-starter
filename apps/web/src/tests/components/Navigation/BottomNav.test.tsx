@@ -10,8 +10,10 @@ import {
 } from '../../../components/Navigation';
 
 let pathname = '/showcase/streaming';
+const push = vi.fn();
 vi.mock('next/navigation', () => ({
   usePathname: () => pathname,
+  useRouter: () => ({ push }),
 }));
 
 /** What a project makes of the tools main has. */
@@ -74,6 +76,7 @@ const withScreen = async (
 beforeEach(() => {
   pathname = '/showcase/streaming';
   change = (tools) => tools;
+  push.mockClear();
 });
 
 describe('BottomNav hide on scroll', () => {
@@ -157,6 +160,14 @@ describe('BottomNav tabs', () => {
       expect(getBar()).toHaveAttribute('data-labels', 'hidden');
     },
   );
+
+  it('leads to the page through the router', async () => {
+    const { user } = await renderBar();
+
+    await user.click(within(getTabs()).getByRole('link', { name: 'Home' }));
+
+    expect(push).toHaveBeenCalledExactlyOnceWith('/');
+  });
 });
 
 describe('BottomNav menu', () => {
@@ -216,7 +227,7 @@ describe('BottomNav menu', () => {
     expect(getMenuButton()).toHaveFocus();
   });
 
-  it('closes when an item is chosen', async () => {
+  it('closes when an item is chosen, and leads there', async () => {
     const { user } = await renderBar();
     await user.click(getMenuButton());
 
@@ -224,6 +235,7 @@ describe('BottomNav menu', () => {
     act(() => within(getMenu()).getByRole('link', { name: 'Home' }).click());
 
     expect(getMenuButton()).toHaveAttribute('aria-expanded', 'false');
+    expect(push).toHaveBeenCalledExactlyOnceWith('/');
   });
 
   it('closes when the page changes without a press in it', async () => {

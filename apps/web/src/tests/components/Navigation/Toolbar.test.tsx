@@ -2,8 +2,10 @@ import '@testing-library/dom';
 import { act, render, screen, userEvent, within } from '../../testUtils';
 import { navItems, Toolbar, type NavItem, type ToolbarProps } from '../../../components/Navigation';
 
+const push = vi.fn();
 vi.mock('next/navigation', () => ({
   usePathname: () => '/showcase/streaming',
+  useRouter: () => ({ push }),
 }));
 
 const many: NavItem[] = [
@@ -22,6 +24,8 @@ const names = (nav: HTMLElement) =>
   within(within(nav).getByRole('list'))
     .getAllByRole('listitem')
     .map((tab) => tab.textContent);
+
+beforeEach(() => push.mockClear());
 
 describe('Toolbar', () => {
   it('has a tab for every item but home, where the logo leads', async () => {
@@ -58,9 +62,12 @@ describe('Toolbar', () => {
     expect(document.body).toHaveFocus();
   });
 
-  it('opens another site in a new tab, and has what is given for its end', async () => {
-    const { nav } = await renderToolbar({ end: 'Demo user' });
+  it('leads to a page through the router, and to another site without it', async () => {
+    const { nav, user } = await renderToolbar({ end: 'Demo user' });
 
+    await user.click(within(nav).getByRole('link', { name: 'Showcase' }));
+
+    expect(push).toHaveBeenCalledExactlyOnceWith('/showcase');
     expect(within(nav).getByRole('link', { name: 'GitHub' })).toHaveAttribute('target', '_blank');
     expect(screen.getByText('Demo user')).toBeInTheDocument();
   });

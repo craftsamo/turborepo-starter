@@ -36,6 +36,32 @@ test('the theme button works where it stands', async ({ page }) => {
   await toggleTheme(page);
 });
 
+test('marks a pressed tab before its page has come', async ({ page }) => {
+  await page.goto('/');
+  await toggleTheme(page);
+  // The page is held back until its tab has been looked at.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/showcase\?.*_rsc=/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  // Leaves out what was fetched before the route was in place.
+  await page.evaluate(() => window.history.replaceState(window.history.state, '', '/?fresh'));
+  const tab = tabs(page).getByRole('link', { name: 'Showcase' });
+  await expect(tab).not.toHaveAttribute('aria-current', 'page');
+
+  await tab.click();
+
+  await expect(tab).toHaveAttribute('aria-current', 'page');
+  release();
+  await expect(page).toHaveURL(/\/showcase$/);
+  await expect(page.getByRole('heading', { name: 'Built to be touched.' })).toBeVisible();
+  await expect(tab).toHaveAttribute('aria-current', 'page');
+});
+
 test.describe('the menu of a phone', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');

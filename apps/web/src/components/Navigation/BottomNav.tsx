@@ -6,10 +6,12 @@ import { cva } from 'class-variance-authority';
 import { cn } from '@workspace/ui/lib/utils';
 import { BottomMenu, MenuButton, Scrim } from './BottomMenu';
 import { BottomTools } from './BottomTools';
+import { CurrentPill, pillScope, pillTab } from './CurrentPill';
 import { NavList } from './NavList';
 import { findCurrent, pickTabs } from './selectItems';
-import { currentFill, currentText, restingText, timing } from './styles';
+import { restingText, timing } from './styles';
 import type { BottomNavProps } from './types';
+import { useActivePath } from './useActivePath';
 import { useDisclosure } from './useDisclosure';
 import { useHideOnScroll } from './useHideOnScroll';
 import { useNavTools } from './useNavTools';
@@ -46,7 +48,7 @@ const tabVariants = cva(
     compoundVariants: [
       { variant: 'floating', compact: false, className: 'h-14 gap-0.5' },
       { variant: 'floating', compact: true, className: 'h-11' },
-      { variant: 'floating', current: true, className: [currentFill, currentText] },
+      { variant: 'floating', current: true, className: pillTab },
       { variant: 'floating', current: false, className: restingText },
       { variant: 'docked', current: true, className: 'text-foreground' },
       {
@@ -81,15 +83,15 @@ export const BottomNav = ({
   surface = 'solid',
   labels = 'visible',
 }: BottomNavProps) => {
-  const pathname = usePathname();
+  const { path, goTo } = useActivePath();
   const tools = useNavTools();
   const menu = useDisclosure(PHONE);
   const toolbox = useDisclosure();
-  const { hidden, show } = useHideOnScroll(pathname);
+  const { hidden, show } = useHideOnScroll(usePathname());
 
   const tabs = pickTabs(items);
-  const currentTab = findCurrent(tabs, pathname);
-  const current = findCurrent(items, pathname);
+  const currentTab = findCurrent(tabs, path);
+  const current = findCurrent(items, path);
   const hasMenu = tabs.length < items.length || !!menuHeader;
   const hasButtons = hasMenu || tools.length > 0;
 
@@ -123,15 +125,17 @@ export const BottomNav = ({
           inert={menu.open}
           className={cn(
             'pointer-events-auto relative z-10 sm:hidden',
-            docked ? 'min-w-0 flex-1' : 'w-full border border-transparent p-1',
+            docked ? 'min-w-0 flex-1' : ['w-full border border-transparent p-1', pillScope],
             givesWay,
           )}
         >
-          <ul className='flex items-stretch'>
+          <CurrentPill shown={!docked && !!currentTab} />
+          <ul className='relative flex items-stretch'>
             {tabs.map((tab) => (
               <li key={tab.href} className='min-w-0 flex-1'>
                 <Link
                   href={tab.href}
+                  onNavigate={goTo(tab.href)}
                   aria-current={tab === currentTab ? 'page' : undefined}
                   {...(tab.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                   className={tabVariants({ variant, compact, current: tab === currentTab })}
@@ -165,7 +169,10 @@ export const BottomNav = ({
           <NavList
             items={items}
             current={current}
-            onNavigate={menu.close}
+            onNavigate={(href) => (event) => {
+              menu.close();
+              goTo(href)(event);
+            }}
             className='min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 [mask-image:linear-gradient(to_top,transparent,black_0.75rem)]'
           />
         </BottomMenu>

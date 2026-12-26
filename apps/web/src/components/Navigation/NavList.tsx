@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { cn } from '@workspace/ui/lib/utils';
@@ -7,8 +8,8 @@ import type { NavItem } from './types';
 interface NavListProps {
   items: NavItem[];
   current?: NavItem;
-  /** Called when a link of the list is followed. */
-  onNavigate: () => void;
+  /** Makes the `onNavigate` of the link to `href`. */
+  onNavigate: (href: string) => ComponentProps<typeof Link>['onNavigate'];
   className?: string;
 }
 
@@ -20,7 +21,7 @@ export const NavList = ({ items, current, onNavigate, className }: NavListProps)
         <li key={item.href}>
           <Link
             href={item.href}
-            onNavigate={onNavigate}
+            onNavigate={onNavigate(item.href)}
             aria-current={item === current ? 'page' : undefined}
             {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
             className={cn(
