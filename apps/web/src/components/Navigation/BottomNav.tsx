@@ -16,19 +16,21 @@ const bottomBarVariants = cva('z-40 sm:hidden', {
     variant: {
       docked: 'relative flex items-stretch border-t pb-[env(safe-area-inset-bottom)]',
       floating:
-        'fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] mx-auto flex w-[calc(100%-2rem)] max-w-80 flex-col items-end gap-2 transition-transform duration-200 ease-out motion-reduce:transition-none',
+        'pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] mx-auto flex w-[calc(100%-2rem)] max-w-80 flex-col items-end gap-2 transition-transform duration-200 ease-out motion-reduce:transition-none',
     },
   },
   defaultVariants: { variant: 'docked' },
 });
 
 const navVariants = cva('', {
-  variants: { variant: { docked: 'flex-1', floating: 'w-full rounded-full p-1' } },
+  variants: {
+    variant: { docked: 'flex-1', floating: 'pointer-events-auto w-full rounded-full p-1' },
+  },
   defaultVariants: { variant: 'docked' },
 });
 
 const toolVariants = cva(
-  'inline-flex items-center justify-center rounded-full text-foreground/80 transition-[color,background-color,transform] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]',
+  'pointer-events-auto inline-flex items-center justify-center rounded-full text-foreground/80 transition-[color,background-color,transform] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]',
 );
 
 const tabVariants = cva(
@@ -90,7 +92,8 @@ const ThemeIcons = () => (
  * icons over labels like the iOS tab bar, the current tab on an inset pill when
  * floating. The theme toggle is not a destination, so it sits outside the nav:
  * above it on its own glass button when floating, at the end of the row when
- * docked. Docked stays in the app-shell flow; floating overlays the page. Both
+ * docked. Docked stays in the app-shell flow; floating overlays the page, and
+ * the empty line beside its theme button lets presses through to it. Both
  * honor the safe-area inset and are hidden from `sm` up, where the `Toolbar`
  * takes over. When floating it slides away while the page scrolls down and
  * returns on scroll up, at either end of the page and when focus enters it (see
