@@ -1,3 +1,5 @@
+import type { TransactionStatus } from './transaction/state';
+
 const messages = {
   prompt: 'Connect your wallet to continue. No signature is requested.',
   connect: 'Connect wallet',
@@ -21,6 +23,28 @@ const messages = {
   otherInstall: 'Get another wallet',
   copyUrl: "Copy this page's URL",
   copied: 'URL copied',
+  // Sending a transaction.
+  transaction: {
+    checking: () => 'Checking your wallet.',
+    switching: (network: string) => `Switch to ${network} in your wallet.`,
+    signing: () => 'Confirm the transaction in your wallet.',
+    pending: () => 'Sent. Waiting for it to confirm.',
+    offChain: (network: string) => `Sent. Switch your wallet back to ${network} to see it confirm.`,
+    confirmed: () => 'Confirmed.',
+    rejected: () => 'You declined the transaction.',
+    reverted: () => 'The transaction failed on the chain.',
+    timedOut: () => "Still not confirmed. Your wallet's activity shows what became of it.",
+    chainRejected: (network: string) =>
+      `The wallet stayed on another network. This needs ${network}.`,
+    chainUnsupported: (network: string) =>
+      `Your wallet does not offer ${network}. Turn it on in the wallet's settings, or use another wallet.`,
+    accountChanged: () =>
+      'Your wallet has another account selected. Select the one shown here and try again.',
+    unclear: () =>
+      'Your wallet did not say whether it sent the transaction. Check its activity before you try again.',
+    failed: () => 'Could not send the transaction. Try again.',
+  } satisfies Record<Exclude<TransactionStatus['kind'], 'idle'>, (network: string) => string>,
+  viewTransaction: 'View transaction',
 };
 
 export type WalletMessages = typeof messages;
