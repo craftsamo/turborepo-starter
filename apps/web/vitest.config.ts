@@ -18,5 +18,7 @@ export default defineConfig({
     globals: true,
     include: testInclude,
     exclude: testExclude.app,
+    // R3F 9 itself still creates a `THREE.Clock`, which three reports as deprecated.
+    onConsoleLog: (log) => !log.startsWith('THREE.Clock:'),
   },
 });

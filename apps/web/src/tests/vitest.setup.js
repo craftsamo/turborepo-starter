@@ -3,6 +3,10 @@
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
 
+// Tells React that tests use `act`. Testing Library sets this for DOM tests;
+// @react-three/test-renderer leaves it to the setup.
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
   value: vi.fn().mockImplementation((query) => ({
