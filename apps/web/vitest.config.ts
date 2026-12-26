@@ -18,5 +18,8 @@ export default defineConfig({
     globals: true,
     include: testInclude,
     exclude: testExclude.app,
+    // Vite has to process next-intl itself, so that a mock of `next/navigation` reaches the import
+    // it makes of it.
+    server: { deps: { inline: ['next-intl'] } },
   },
 });

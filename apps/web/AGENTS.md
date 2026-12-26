@@ -33,7 +33,7 @@ src/
     Section.tsx             # semantic page section; follows parent Screen mode
     Center.tsx              # centering frame (axis + min: none/screen); asChild
     Stack.tsx               # flex stack primitive + VStack/HStack presets (gap/align/justify/wrap/collapse); asChild
-    Navigation/             # chrome: Toolbar + BottomNav; items.tsx (destinations), useNavTools.tsx (theme toggle etc.)
+    Navigation/             # chrome: Toolbar + BottomNav; items.tsx (destinations), useNavTools.tsx (language switch, theme toggle)
     Footer/                 # app footer (minimal, slim)
     Providers/              # client providers (ReduxTool, NextTheme) — 'use client'
   store/
@@ -97,8 +97,11 @@ src/
   `viewport-fit=cover` for the bottom nav's safe-area inset. Add `smooth` /
   `hideScrollbar` to Screen as needed. The shared `globals.css` intentionally
   does not own app-level scroll/snap rules.
+- **Locale in layouts**: a layout renders without waiting for the ones above it,
+  so one that translates on the server calls `setRequestLocale` itself first (see
+  the `(app)` layout). Without it every page below becomes dynamic.
 - **Clearance**: what overlays the page sets the room it needs on `<body>` (the
-  root layout adds `bottomNavClearance` and `topNavClearance` from
+  locale root layout adds `bottomNavClearance` and `topNavClearance` from
   `@/components/Navigation`): `--bottom-nav-clearance` for the end of the page
   (a floating bottom bar below `sm`, the tools in the corner up to `xl`),
   `--top-nav-clearance` for its beginning (a floating top bar from `sm` up) and
@@ -109,12 +112,12 @@ src/
   mode begins with a spacer of the second; in `full` and `snap` mode the top
   padding of a `Section` keeps its content clear. Never hard-code the size of a
   bar elsewhere.
-- **Navigation content**: `Navigation/items.tsx` (`navItems`) says where the
-  navigation leads, and the `(app)` layout gives it to both bars; another route
-  group can give them items of its own. `Navigation/useNavTools.tsx` has the
-  buttons that lead nowhere: the theme toggle, and what a project adds, such as
-  a language switch. They are not destinations, so they stay outside the `<nav>`
-  landmarks.
+- **Navigation content**: `Navigation/items.tsx` (`getNavItems`) says where the
+  navigation leads, labelled in the language of the request, and the `(app)`
+  layout gives it to both bars; another route group can give them items of its
+  own. `Navigation/useNavTools.tsx` has the buttons that lead nowhere: the
+  language switch, the theme toggle, and what a project adds. They are not
+  destinations, so they stay outside the `<nav>` landmarks.
 - **Navigation by viewport**: below `sm` the `BottomNav` is a bar like the iOS
   tab bar, with a tab for the items marked `primary` (at most four; the first
   four when none is marked), the tools and a menu button; the bar itself grows
@@ -134,6 +137,8 @@ src/
   and `end`; the `BottomNav` adds `menuHeader`, `toolLabels` (`hidden` by
   default) and `toolsHideOnScroll` (off by default). The `(app)` layout gives
   both one `look`, floating glass with icons and labels; they need not share it.
+  It also shows the words of the tools: the language switch names the other
+  language in its own script, for a reader who cannot read the current one.
   Shared styles live in `Navigation/styles.ts` (`navigationSurfaceVariants`).
 - **Navigation behavior**: a floating bar slides away while the Screen scrolls
   down and returns on scroll up, near either end of the page and when focus

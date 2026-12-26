@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname } from '@/i18n/navigation';
 
 /**
  * Something that opens out of a button, and all that closes it again: Escape, a

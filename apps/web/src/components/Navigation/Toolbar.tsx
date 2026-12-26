@@ -1,10 +1,10 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { cva } from 'class-variance-authority';
+import { useTranslations } from 'next-intl';
 import { cn } from '@workspace/ui/lib/utils';
+import { Link, usePathname } from '@/i18n/navigation';
 import Logo from '../../../public/image/logo.svg';
 import { Container } from '../Container';
 import { CurrentPill, pillScope, pillTab } from './CurrentPill';
@@ -58,6 +58,7 @@ export const Toolbar = ({
   visibleTabs = 3,
   hideOnScroll = true,
 }: ToolbarProps) => {
+  const t = useTranslations('navigation');
   const { path, goTo } = useActivePath();
   const { hidden, show } = useHideOnScroll(usePathname());
   const docked = variant === 'docked';
@@ -114,7 +115,7 @@ export const Toolbar = ({
             docked ? 'sm:-ml-3' : 'sm:ml-0',
           )}
         >
-          <Image className='size-5' src={Logo} alt='turborepo-starter-logo' />
+          <Image className='size-5' src={Logo} alt={t('logoAlt')} />
           <p className='text-base font-bold sm:text-sm'>Turborepo Starter</p>
         </Link>
 
@@ -129,7 +130,7 @@ export const Toolbar = ({
         >
           <div className={cn('relative w-max', pillScope)}>
             <CurrentPill shown={!!current} />
-            <nav aria-label='Primary'>
+            <nav aria-label={t('primary')}>
               {/* No `ul`, which may not have the box around the rest. That is as wide as the part
                   of the next tab that shows, and the rest runs out of it. */}
               <div role='list' className='relative flex gap-0.5'>

@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { cva } from 'class-variance-authority';
+import { useTranslations } from 'next-intl';
 import { cn } from '@workspace/ui/lib/utils';
 import { RoundButton } from './RoundButton';
 import { currentText, navigationSurfaceVariants, timing } from './styles';
@@ -30,10 +31,11 @@ interface MenuButtonProps extends ComponentProps<'button'>, Required<NavigationV
  * menu; a docked bar has it in its row, where it stays.
  */
 export const MenuButton = ({ variant, surface, current, ...props }: MenuButtonProps) => {
+  const t = useTranslations('navigation');
   const floating = variant === 'floating';
   return (
     <RoundButton
-      aria-label='Menu'
+      aria-label={t('menu')}
       surface={cn(
         floating && navigationSurfaceVariants({ variant, surface }),
         'transition-opacity group-data-open/bar:opacity-0',

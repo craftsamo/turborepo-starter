@@ -14,12 +14,22 @@
     "notFoundDescription": "お探しのページは存在しません。"
   },
   "navigation": {
-    "primary": "メインナビゲーション",
+    "primary": "メイン",
     "home": "ホーム",
     "showcase": "ショーケース",
+    "streaming": "ストリーミング",
     "github": "GitHub",
-    "theme": "テーマ",
-    "toggleTheme": "カラーテーマを切り替える",
+    "menu": "メニュー",
+    "preferences": "設定",
+    "theme": {
+      "light": "ライト",
+      "dark": "ダーク"
+    },
+    "toggleTheme": {
+      "unknown": "カラーテーマを切り替える",
+      "light": "ライトテーマ、ダークに切り替える",
+      "dark": "ダークテーマ、ライトに切り替える"
+    },
     "logoAlt": "Turborepo Starter のロゴ"
   },
   "language": {

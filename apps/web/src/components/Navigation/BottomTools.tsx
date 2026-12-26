@@ -2,6 +2,7 @@
 
 import type { ComponentProps } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@workspace/ui/lib/utils';
 import { RoundButton } from './RoundButton';
 import { navigationSurfaceVariants, timing } from './styles';
@@ -14,7 +15,7 @@ const hasText = ({ icons, toolLabels }: ToolLook) => icons === 'hidden' || toolL
 
 /** A tool: round with only its icon, else a pill. */
 const ToolButton = ({
-  tool: { label, icon, text, onPress },
+  tool: { label, icon, text, busy, onPress },
   icons,
   toolLabels,
   className,
@@ -24,6 +25,10 @@ const ToolButton = ({
   return (
     <RoundButton
       aria-label={label}
+      // Not `disabled`: a disabled button drops keyboard focus to the page while the next
+      // document loads.
+      aria-disabled={busy || undefined}
+      aria-busy={busy || undefined}
       onClick={onPress}
       className={cn(showsText && 'px-4', className)}
       {...props}
@@ -56,6 +61,7 @@ export const BottomTools = ({
   icons,
   toolLabels,
 }: BottomToolsProps) => {
+  const t = useTranslations('navigation');
   const own = navigationSurfaceVariants({ variant: 'floating', surface });
   const button = cn(own, docked && 'max-sm:hidden');
   const [single] = tools;
@@ -76,7 +82,12 @@ export const BottomTools = ({
       data-open={toolbox.open || undefined}
       className='group/tools relative'
     >
-      <RoundButton aria-label='Preferences' surface={button} className='z-10' {...toolbox.button}>
+      <RoundButton
+        aria-label={t('preferences')}
+        surface={button}
+        className='z-10'
+        {...toolbox.button}
+      >
         <SlidersHorizontal
           aria-hidden='true'
           className={cn(

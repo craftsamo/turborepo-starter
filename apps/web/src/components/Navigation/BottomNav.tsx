@@ -1,9 +1,9 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { cva } from 'class-variance-authority';
+import { useTranslations } from 'next-intl';
 import { cn } from '@workspace/ui/lib/utils';
+import { Link, usePathname } from '@/i18n/navigation';
 import { BottomMenu, MenuButton, Scrim } from './BottomMenu';
 import { BottomTools } from './BottomTools';
 import { CurrentPill, pillScope, pillTab } from './CurrentPill';
@@ -87,6 +87,7 @@ export const BottomNav = ({
   hideOnScroll = true,
   toolsHideOnScroll = false,
 }: BottomNavProps) => {
+  const t = useTranslations('navigation');
   const { path, goTo } = useActivePath();
   const tools = useNavTools();
   const menu = useDisclosure(PHONE);
@@ -128,7 +129,7 @@ export const BottomNav = ({
         )}
       >
         <nav
-          aria-label='Primary'
+          aria-label={t('primary')}
           inert={menu.open}
           className={cn(
             'pointer-events-auto relative z-10 sm:hidden',

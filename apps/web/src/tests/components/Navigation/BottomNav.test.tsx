@@ -1,22 +1,28 @@
 import { createPortal } from 'react-dom';
 import { renderToString } from 'react-dom/server';
+import { NextIntlClientProvider } from 'next-intl';
 import { ThemeProvider } from 'next-themes';
 import '@testing-library/dom';
+import en from '@/i18n/messages/en.json';
 import { act, render, screen, userEvent, within } from '../../testUtils';
 import {
   BottomNav,
-  navItems,
+  getNavItems,
   type BottomNavProps,
   type NavItem,
   type NavTool,
 } from '../../../components/Navigation';
 
-let pathname = '/showcase/streaming';
+let pathname = '/en/showcase/streaming';
 const push = vi.fn();
-vi.mock('next/navigation', () => ({
+vi.unmock('@/i18n/navigation');
+vi.mock('next/navigation', async (importActual) => ({
+  ...(await importActual<typeof import('next/navigation')>()),
   usePathname: () => pathname,
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, replace: vi.fn(), prefetch: vi.fn() }),
 }));
+
+const navItems = await getNavItems();
 
 /** What a project makes of the tools main has. */
 let change = (tools: NavTool[]) => tools;
@@ -24,6 +30,9 @@ vi.mock('../../../components/Navigation/useNavTools', async (importActual) => {
   const actual = await importActual<typeof import('../../../components/Navigation/useNavTools')>();
   return { useNavTools: () => change(actual.useNavTools()) };
 });
+
+/** Leaves the theme toggle, which comes after the language switch. */
+const themeOnly = (tools: NavTool[]) => tools.slice(-1);
 
 const getBar = () => document.querySelector<HTMLElement>('[data-slot="bottom-bar"]');
 const getTabs = () => screen.getByRole('navigation', { name: 'Primary' });
@@ -76,7 +85,7 @@ const withScreen = async (
 };
 
 beforeEach(() => {
-  pathname = '/showcase/streaming';
+  pathname = '/en/showcase/streaming';
   change = (tools) => tools;
   push.mockClear();
   // The theme a test has chosen.
@@ -189,7 +198,7 @@ describe('BottomNav tabs', () => {
 
     await user.click(within(getTabs()).getByRole('link', { name: 'Home' }));
 
-    expect(push).toHaveBeenCalledExactlyOnceWith('/');
+    expect(push).toHaveBeenCalledExactlyOnceWith('/en');
   });
 });
 
@@ -226,6 +235,8 @@ describe('BottomNav menu', () => {
   });
 
   it('takes the place of the tabs and the tools while it is open', async () => {
+    // Stowed tools are inert anyway.
+    change = themeOnly;
     const { user } = await renderBar();
     const theme = screen.getByRole('button', { name: 'Light theme, switch to dark' });
     expect(getMenuButton()).toHaveAttribute('aria-expanded', 'false');
@@ -258,14 +269,14 @@ describe('BottomNav menu', () => {
     act(() => within(getMenu()).getByRole('link', { name: 'Home' }).click());
 
     expect(getMenuButton()).toHaveAttribute('aria-expanded', 'false');
-    expect(push).toHaveBeenCalledExactlyOnceWith('/');
+    expect(push).toHaveBeenCalledExactlyOnceWith('/en');
   });
 
   it('closes when the page changes without a press in it', async () => {
     const { rerender, user } = await renderBar();
     await user.click(getMenuButton());
 
-    pathname = '/';
+    pathname = '/en';
     rerender();
 
     expect(getMenuButton()).toHaveAttribute('aria-expanded', 'false');
@@ -312,6 +323,7 @@ describe('BottomNav tools', () => {
   });
 
   it('has a single tool itself', async () => {
+    change = themeOnly;
     await renderBar();
 
     expect(screen.getByRole('button', { name: 'Light theme, switch to dark' })).toBeInTheDocument();
@@ -320,7 +332,7 @@ describe('BottomNav tools', () => {
 
   it('stows several behind one button, and leaves them open after a press', async () => {
     const onPress = vi.fn();
-    change = (tools) => [language(onPress), ...tools];
+    change = (tools) => [language(onPress), ...themeOnly(tools)];
     const { user } = await renderBar();
     const button = screen.getByRole('button', { name: 'Preferences' });
     const tool = screen.getByRole('button', { name: 'Switch to Japanese' });
@@ -336,7 +348,6 @@ describe('BottomNav tools', () => {
 
   it('names the theme that is on, and keeps the focus as the name changes', async () => {
     // Of several, each is found by its key.
-    change = (tools) => [language(), ...tools];
     const { user } = await renderBar();
     await user.click(screen.getByRole('button', { name: 'Preferences' }));
     const theme = screen.getByRole('button', { name: 'Light theme, switch to dark' });
@@ -350,16 +361,17 @@ describe('BottomNav tools', () => {
   it('names no theme before hydration, even where it could be known', () => {
     // The markup has to equal that of the server, which cannot know it.
     const html = renderToString(
-      <ThemeProvider defaultTheme='dark'>
-        <BottomNav items={navItems} />
-      </ThemeProvider>,
+      <NextIntlClientProvider locale='en' messages={en}>
+        <ThemeProvider defaultTheme='dark'>
+          <BottomNav items={navItems} />
+        </ThemeProvider>
+      </NextIntlClientProvider>,
     );
 
     expect(html).toContain('aria-label="Toggle color theme"');
   });
 
   it.each(['a press on the page', 'the menu', 'Escape'])('puts them away on %s', async (what) => {
-    change = (tools) => [language(), ...tools];
     const { user } = await renderBar();
     const button = screen.getByRole('button', { name: 'Preferences' });
     await user.click(button);
@@ -376,7 +388,7 @@ describe('BottomNav tools', () => {
     ['its icon and text', { toolLabels: 'visible' }, true, true],
     ['its text', { icons: 'hidden' }, false, true],
   ])('shows %s, under the same name', async (_, props, icon, text) => {
-    change = (tools) => [language(), ...tools];
+    change = (tools) => [language(), ...themeOnly(tools)];
     await renderBar(props);
 
     const tool = screen.getByRole('button', { name: 'Switch to Japanese' });
@@ -386,6 +398,7 @@ describe('BottomNav tools', () => {
 
   it('says when a single one is wider than an icon', async () => {
     const getTools = () => document.querySelector('[data-slot="nav-tools"]');
+    change = themeOnly;
     const { unmount } = await renderBar();
     expect(getTools()).not.toHaveAttribute('data-wide');
 

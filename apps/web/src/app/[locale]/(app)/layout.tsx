@@ -1,5 +1,9 @@
+import { hasLocale } from 'next-intl';
+import { setRequestLocale } from 'next-intl/server';
+import { notFound } from 'next/navigation';
 import type { LayoutProps } from '@workspace/types/web';
-import { BottomNav, navItems, Toolbar, type NavigationProps } from '@/components/Navigation';
+import { BottomNav, getNavItems, Toolbar, type NavigationProps } from '@/components/Navigation';
+import { routing } from '@/i18n/routing';
 
 /**
  * What both bars have in common, here system-style glass over the page, like the
@@ -24,12 +28,25 @@ const look: Omit<NavigationProps, 'items'> = {
  * explicitly. Route groups without chrome (e.g. auth) omit this layout.
  * @param {LayoutProps} props - The layout properties.
  */
-export default async function AppLayout(props: LayoutProps) {
+export default async function AppLayout(props: LayoutProps<{ locale: string }>) {
+  const { locale } = await props.params;
+
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
+
+  // This layout renders without waiting for the root one, and translating before the locale is
+  // set would make every page dynamic.
+  setRequestLocale(locale);
+  const items = await getNavItems();
+
   return (
     <div className='flex h-svh flex-col overflow-hidden'>
-      <Toolbar items={navItems} {...look} />
+      <Toolbar items={items} {...look} />
       {props.children}
-      <BottomNav items={navItems} {...look} />
+      {/* The language tool must be readable by someone who cannot read the current language,
+          which an icon alone does not do. */}
+      <BottomNav items={items} {...look} toolLabels='visible' />
     </div>
   );
 }
