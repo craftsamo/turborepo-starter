@@ -1,8 +1,7 @@
 import '@testing-library/dom';
 import { within } from '@testing-library/react';
 import { act, render, screen } from '../../testUtils';
-import { BottomNav } from '../../../components/Navigation';
-import { navItems } from '../../../components/Navigation/items';
+import { BottomNav, navItems } from '../../../components/Navigation';
 import { ToolbarLink } from '../../../components/Navigation/ToolbarLink';
 
 vi.mock('next/navigation', () => ({
@@ -39,7 +38,7 @@ describe('BottomNav hide on scroll', () => {
   it('slides the floating bar away on scroll down and back on scroll up', async () => {
     await withScreen(async (scrollTo) => {
       await act(async () => {
-        render(<BottomNav variant='floating' />);
+        render(<BottomNav items={navItems} variant='floating' />);
       });
 
       expect(getBar()).not.toHaveAttribute('data-hidden');
@@ -57,7 +56,7 @@ describe('BottomNav hide on scroll', () => {
   it('shows the hidden bar again when focus enters it', async () => {
     await withScreen(async (scrollTo) => {
       await act(async () => {
-        render(<BottomNav variant='floating' />);
+        render(<BottomNav items={navItems} variant='floating' />);
       });
 
       scrollTo(1000);
@@ -70,7 +69,7 @@ describe('BottomNav hide on scroll', () => {
   it('never hides the docked bar', async () => {
     await withScreen(async (scrollTo) => {
       await act(async () => {
-        render(<BottomNav />);
+        render(<BottomNav items={navItems} />);
       });
 
       scrollTo(1000);
@@ -82,7 +81,7 @@ describe('BottomNav hide on scroll', () => {
 describe('BottomNav', () => {
   it('keeps the parent navigation item active on a nested route', async () => {
     await act(async () => {
-      render(<BottomNav />);
+      render(<BottomNav items={navItems} />);
     });
 
     expect(screen.getByRole('link', { name: 'Showcase' })).toHaveAttribute('aria-current', 'page');
@@ -92,7 +91,7 @@ describe('BottomNav', () => {
     'keeps only destination links inside the navigation landmark (%s)',
     async (variant) => {
       await act(async () => {
-        render(<BottomNav variant={variant} />);
+        render(<BottomNav items={navItems} variant={variant} />);
       });
 
       const nav = screen.getByRole('navigation');
@@ -106,7 +105,7 @@ describe('BottomNav', () => {
 
   it('names every tab by its label in floating mode', async () => {
     await act(async () => {
-      render(<BottomNav variant='floating' />);
+      render(<BottomNav items={navItems} variant='floating' />);
     });
 
     const names = within(screen.getByRole('navigation'))
@@ -121,7 +120,7 @@ describe('BottomNav', () => {
     'keeps hidden labels as accessible names when %s',
     async (variant) => {
       await act(async () => {
-        render(<BottomNav variant={variant} labels='hidden' />);
+        render(<BottomNav items={navItems} variant={variant} labels='hidden' />);
       });
 
       for (const item of navItems) {

@@ -1,7 +1,21 @@
+import type { ReactNode } from 'react';
+
 export type NavigationVariant = 'docked' | 'floating';
 
 /** Fill of the navigation chrome: opaque, or translucent with a backdrop blur. */
 export type NavigationSurface = 'solid' | 'glass';
+
+/** A place the navigation leads to. */
+export interface NavItem {
+  /** Visible label and accessible name. */
+  label: string;
+  /** Destination. Internal routes drive the active state. */
+  href: string;
+  /** An icon element. Where it is shown decides its size. */
+  icon: ReactNode;
+  /** External links open in a new tab and never mark as active. */
+  external?: boolean;
+}
 
 export interface NavigationVariantProps {
   /** Visual treatment of the navigation chrome. */
@@ -10,10 +24,14 @@ export interface NavigationVariantProps {
   surface?: NavigationSurface;
 }
 
+export interface NavigationProps extends NavigationVariantProps {
+  items: NavItem[];
+}
+
 /** Whether the bottom bar's tabs show their text labels; hidden labels stay as accessible names. */
 export type NavigationLabels = 'visible' | 'hidden';
 
-export interface BottomNavProps extends NavigationVariantProps {
+export interface BottomNavProps extends NavigationProps {
   /** Tab labels (defaults to `visible`). */
   labels?: NavigationLabels;
 }

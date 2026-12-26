@@ -7,10 +7,9 @@ import Logo from '../../../public/image/logo.svg';
 import { Container } from '../Container';
 import { HStack } from '../Stack';
 import { ThemeToggle } from '../Theme';
-import { navItems } from './items';
 import { navigationSurfaceVariants } from './styles';
 import { ToolbarLink } from './ToolbarLink';
-import type { NavigationVariantProps } from './types';
+import type { NavigationProps } from './types';
 
 const toolbarVariants = cva('relative z-40', {
   variants: {
@@ -44,7 +43,7 @@ const toolbarSurfaceVariants = cva('h-12 sm:h-16', {
  * picks an opaque or a glass fill. Both modes clear the top safe-area inset,
  * which `viewport-fit=cover` lets the page reach on notched devices.
  */
-export const Toolbar = ({ variant = 'docked', surface = 'solid' }: NavigationVariantProps) => (
+export const Toolbar = ({ items, variant = 'docked', surface = 'solid' }: NavigationProps) => (
   <header
     className={cn(
       toolbarVariants({ variant }),
@@ -76,7 +75,7 @@ export const Toolbar = ({ variant = 'docked', surface = 'solid' }: NavigationVar
           <HStack gap={1} className={cn('hidden sm:flex', variant === 'docked' && '-mr-2')}>
             <HStack asChild gap={1}>
               <nav aria-label='Primary'>
-                {navItems
+                {items
                   .filter((item) => item.href !== '/')
                   .map((item) => (
                     <Button key={item.href} asChild variant='ghost' size='sm'>

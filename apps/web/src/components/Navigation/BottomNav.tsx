@@ -6,7 +6,6 @@ import { Moon, Sun } from 'lucide-react';
 import { cva } from 'class-variance-authority';
 import { cn } from '@workspace/ui/lib/utils';
 import { useThemeToggle } from '../Theme';
-import { navItems } from './items';
 import { navigationSurfaceVariants } from './styles';
 import type { BottomNavProps } from './types';
 import { useHideOnScroll } from './useHideOnScroll';
@@ -34,7 +33,7 @@ const toolVariants = cva(
 );
 
 const tabVariants = cva(
-  'flex w-full select-none flex-col items-center justify-center gap-1 text-xs transition-[color,background-color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:scale-[0.97]',
+  'flex w-full select-none flex-col items-center justify-center gap-1 text-xs transition-[color,background-color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:scale-[0.97] [&_svg]:size-5',
   {
     variants: {
       variant: {
@@ -100,6 +99,7 @@ const ThemeIcons = () => (
  * hides the tab text (kept as accessible names) for a compact icon-only bar.
  */
 export const BottomNav = ({
+  items,
   variant = 'docked',
   surface = 'solid',
   labels = 'visible',
@@ -142,12 +142,11 @@ export const BottomNav = ({
         data-variant={variant}
       >
         <ul className='flex items-stretch'>
-          {navItems.map((item) => {
+          {items.map((item) => {
             const active =
               !item.external &&
               (pathname === item.href ||
                 (item.href !== '/' && pathname.startsWith(`${item.href}/`)));
-            const Icon = item.icon;
             return (
               <li key={item.href} className='flex-1'>
                 <Link
@@ -156,7 +155,7 @@ export const BottomNav = ({
                   {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                   className={tabVariants({ variant, labels, active })}
                 >
-                  <Icon aria-hidden='true' className='size-5' />
+                  {item.icon}
                   <span className={labels === 'hidden' ? 'sr-only' : undefined}>{item.label}</span>
                 </Link>
               </li>

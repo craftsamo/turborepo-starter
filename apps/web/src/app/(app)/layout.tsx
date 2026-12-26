@@ -1,6 +1,7 @@
 import type { LayoutProps } from '@workspace/types/web';
 import {
   BottomNav,
+  navItems,
   Toolbar,
   type NavigationLabels,
   type NavigationSurface,
@@ -30,9 +31,14 @@ const bottomNavLabels: NavigationLabels = 'visible';
 export default async function AppLayout(props: LayoutProps) {
   return (
     <div className='flex h-svh flex-col overflow-hidden'>
-      <Toolbar variant={toolbarVariant} />
+      <Toolbar items={navItems} variant={toolbarVariant} />
       {props.children}
-      <BottomNav variant={bottomNavVariant} surface={bottomNavSurface} labels={bottomNavLabels} />
+      <BottomNav
+        items={navItems}
+        variant={bottomNavVariant}
+        surface={bottomNavSurface}
+        labels={bottomNavLabels}
+      />
     </div>
   );
 }
