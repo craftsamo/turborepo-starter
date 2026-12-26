@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Inbox, Package } from 'lucide-react';
+import { Inbox, Package, SearchX } from 'lucide-react';
 import type { PageProps } from '@workspace/types/web';
 import { Button } from '@workspace/ui/components/button';
 import {
@@ -11,11 +11,12 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@workspace/ui/components/empty';
+import { VStack } from '@/components';
 import { countOrders, findOrders, getNow, getOrder } from '@/server/orders';
 import { getStore } from '@/server/store';
 import { PageHeading, ParamSwitch, Receipt } from '../_components';
 import { describeOrders, formatCount, STATUS_LABELS } from '../_utils';
-import { BackToList, OrderList, OrdersPanes, OrderStanding } from './_components';
+import { BackToList, OrderList, OrderSearch, OrdersPanes, OrderStanding } from './_components';
 import { LIST_PARAMS, MAX_ORDERS, PAGE_SIZE, readView, toHref } from './_utils';
 
 const ANY_STATUS = 'all';
@@ -32,16 +33,17 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
 
 export default async function OrdersPage({ searchParams }: PageProps) {
   const view = await readView(searchParams);
-  const { status, chosen, limit } = view;
+  const { status, search, chosen, limit } = view;
   const [total, waiting, found, orders, store] = await Promise.all([
     countOrders(),
     countOrders({ status: 'to-ship' }),
-    countOrders({ status }),
-    findOrders({ status, limit }),
+    countOrders({ status, search }),
+    findOrders({ status, search, limit }),
     getStore(),
   ]);
   const order = chosen ? await getOrder(chosen) : orders[0];
   const now = getNow();
+  const isFiltered = !!status || !!search;
 
   return (
     <OrdersPanes
@@ -51,27 +53,34 @@ export default async function OrdersPage({ searchParams }: PageProps) {
         <>
           <PageHeading
             eyebrow={`Orders / ${formatCount(total)} total`}
-            title={describeOrders(status ? found : waiting, status ?? 'to-ship')}
+            title={describeOrders(isFiltered ? found : waiting, status ?? 'to-ship', search)}
           />
-          <ParamSwitch
-            label='Status'
-            name='status'
-            options={statusOptions}
-            value={status ?? ANY_STATUS}
-            fallback={ANY_STATUS}
-            resets={LIST_PARAMS}
-          />
+          <VStack gap={3}>
+            <OrderSearch />
+            <ParamSwitch
+              label='Status'
+              name='status'
+              options={statusOptions}
+              value={status ?? ANY_STATUS}
+              fallback={ANY_STATUS}
+              resets={LIST_PARAMS}
+            />
+          </VStack>
           {found > 0 ? (
             <OrderList orders={orders} now={now} chosen={chosen} fallback={order?.id} />
           ) : (
             <Empty className='border'>
               <EmptyHeader>
                 <EmptyMedia variant='icon'>
-                  <Inbox aria-hidden='true' />
+                  {search ? <SearchX aria-hidden='true' /> : <Inbox aria-hidden='true' />}
                 </EmptyMedia>
-                <EmptyDescription>They show up here as they come in.</EmptyDescription>
+                <EmptyDescription>
+                  {search
+                    ? 'Try another name, item or number.'
+                    : 'They show up here as they come in.'}
+                </EmptyDescription>
               </EmptyHeader>
-              {status && (
+              {isFiltered && (
                 <EmptyContent>
                   <Button asChild variant='outline' size='sm'>
                     <Link href='/dashboard/orders'>Show all orders</Link>

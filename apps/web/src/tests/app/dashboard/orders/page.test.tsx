@@ -5,9 +5,10 @@ import { countOrders, findOrders } from '../../../../server/orders';
 
 let params: Record<string, string> = {};
 const push = vi.fn();
+const replace = vi.fn();
 vi.mock('next/navigation', () => ({
   usePathname: () => '/dashboard/orders',
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, replace }),
   useSearchParams: () => new URLSearchParams(params),
 }));
 
@@ -52,6 +53,26 @@ describe('the list of orders', () => {
     expect(screen.getByRole('link', { name: 'Refunded' })).toHaveAttribute(
       'href',
       '/dashboard/orders?status=refunded',
+    );
+  });
+
+  it('starts over with every search', async () => {
+    const user = await renderPage({ status: 'to-ship', order: '2384', show: '100' });
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search orders' }), 'h');
+
+    expect(replace).toHaveBeenLastCalledWith('/dashboard/orders?status=to-ship&q=h', {
+      scroll: false,
+    });
+  });
+
+  it('leads back to all orders when a search finds none', async () => {
+    await renderPage({ q: 'nothing like this' });
+
+    expect(heading(1)).toHaveTextContent('No order matches “nothing like this”.');
+    expect(screen.getByRole('link', { name: 'Show all orders' })).toHaveAttribute(
+      'href',
+      '/dashboard/orders',
     );
   });
 });
