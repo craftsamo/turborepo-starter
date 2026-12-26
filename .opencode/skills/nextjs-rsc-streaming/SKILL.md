@@ -36,7 +36,7 @@ it is codified in `apps/web/AGENTS.md`.
 
 <Scope>
 
-- App: `apps/web`, under `src/app/`
+- App: `apps/web`, under `src/app/[locale]/`
 - Files touched: `page.tsx`, `layout.tsx`, route-local `components/*.tsx`,
   colocated `*Skeleton.tsx` fallbacks
 - Server-component data fetches (Server Actions or async fetchers) live in
@@ -114,7 +114,7 @@ it is codified in `apps/web/AGENTS.md`.
    with `nextjs-toploader` (nprogress-style bar) so the previous page stays on
    screen while the next RSC payload streams in:
    ```tsx
-   // app/layout.tsx
+   // app/[locale]/layout.tsx
    import NextTopLoader from 'nextjs-toploader';
    // ...
    <NextTopLoader />   // alongside <Toaster />

@@ -80,7 +80,7 @@ the store, and consume it through the project's typed hooks — never raw
    ```
 6. Slices are client-side only — the store is provided via
    `ReduxToolProvider` in `src/components/Providers/ReduxTool.tsx`, which is
-   mounted in `app/layout.tsx`. Server components cannot read the store.
+   mounted in `app/[locale]/layout.tsx`. Server components cannot read the store.
 
 </Steps>
 

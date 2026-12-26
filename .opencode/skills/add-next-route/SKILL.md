@@ -20,20 +20,21 @@ co-locating route-specific components.
 
 <Scope>
 
-- App: `apps/web`, under `src/app/`
+- App: `apps/web`, under `src/app/[locale]/`
 - Route file types: `page.tsx`, `layout.tsx`, `loading.tsx` (optional),
   `not-found.tsx` (do NOT add top-level — extend `global-not-found.tsx`)
 - Full conventions: see `apps/web/AGENTS.md` (always loaded).
-- Reference routes: `src/app/(app)/page.tsx`, `src/app/layout.tsx`,
-  `src/app/global-not-found.tsx` (self-contained 404 document).
+- Reference routes: `src/app/[locale]/(app)/page.tsx`,
+  `src/app/[locale]/layout.tsx`, `src/app/[locale]/not-found.tsx` (404 inside a
+  locale), `src/app/global-not-found.tsx` (self-contained 404 document).
 
 </Scope>
 
 <Steps>
 
-1. **Create the route folder** under `src/app/`. Route groups use parenthesised
-   names: `src/app/(<group>)/...` (e.g. `(auth)`, `(member)`). Dynamic segments
-   use `[<param>]`.
+1. **Create the route folder** under `src/app/[locale]/`. Route groups use
+   parenthesised names: `src/app/[locale]/(<group>)/...` (e.g. `(auth)`,
+   `(member)`). Dynamic segments use `[<param>]`.
 
 2. **Add `page.tsx`** as an async server component. Props come from
    `@workspace/types/web` (`PageProps`), and `params` / `searchParams` are
@@ -62,25 +63,33 @@ co-locating route-specific components.
    height in `flow`, full visible height in `full`, and full height plus snap
    points in `snap`.
    ```tsx
-   // app/(app)/layout.tsx
-   import { BottomNav, navItems, Toolbar } from '@/components/Navigation';
+   // app/[locale]/(app)/layout.tsx
+   import { setRequestLocale } from 'next-intl/server';
+   import { BottomNav, getNavItems, Toolbar } from '@/components/Navigation';
 
    const look = { variant: 'floating', surface: 'glass' } as const;
 
+   const { locale } = await params;
+   // Before anything is translated here, or every page below becomes dynamic.
+   setRequestLocale(locale);
+   const items = await getNavItems();
+
    <div className='flex h-svh flex-col overflow-hidden'>
-     <Toolbar items={navItems} {...look} />
+     <Toolbar items={items} {...look} />
      {children}
-     <BottomNav items={navItems} {...look} />
+     <BottomNav items={items} {...look} toolLabels='visible' />
    </div>
    ```
 
-   To list the route in the navigation, add it to `navItems` in
-   `components/Navigation/items.tsx`. Mark it `primary` only when it should have
-   one of the four tabs of a phone; the menu there and the top bar list it either
-   way. (Where no item is marked, the first four have the tabs.)
+   To list the route in the navigation, add it to `getNavItems` in
+   `components/Navigation/items.tsx`, with its `href` without a locale and its
+   label in the `navigation` messages of every language. Mark it `primary` only
+   when it should have one of the four tabs of a phone; the menu there and the
+   top bar list it either way. (Where no item is marked, the first four have the
+   tabs.)
 
    ```tsx
-   // app/(app)/page.tsx — omit mode for normal flow
+   // app/[locale]/(app)/page.tsx — omit mode for normal flow
    import { Screen, Section } from '@/components';
    import { Footer } from '@/components/Footer';
 
@@ -108,8 +117,10 @@ co-locating route-specific components.
 5. **Co-locate route-specific pieces** in a private `_components/` folder (the
    underscore opts the folder out of routing), exported via an `index.ts`
    barrel:
-   - `src/app/(app)/_components/` for pieces local to the main route group, OR
-   - `src/app/<route>/_components/` for pieces local to a nested route.
+   - `src/app/[locale]/(app)/_components/` for pieces local to the main route
+     group, OR
+   - `src/app/[locale]/(app)/<route>/_components/` for pieces local to a nested
+     route.
    A component with parts becomes a folder (`index.tsx` + its parts, or a
    barrel `index.ts` grouping related components as in `components/Navigation/`);
    colocate `Skeleton.tsx`, a `'use server'`
@@ -125,7 +136,9 @@ co-locating route-specific components.
    `src/app/global-not-found.tsx` renders its own HTML document and composes its
    layout inline (`<main>` + `Container`) with the shared `Heading` / `Text`
    primitives from `@/components` and an inline back-home `Button` + `Link`.
-   Extend the 404 document itself instead.
+   Extend the 404 document itself instead. `src/app/[locale]/not-found.tsx`
+   shows the same content inside the locale's layout, so change the two
+   together.
 
 7. **Import UI via subpaths**: `@workspace/ui/components/<name>`,
    `@workspace/ui/lib/utils` (for `cn`). Never deep-import via relative paths.

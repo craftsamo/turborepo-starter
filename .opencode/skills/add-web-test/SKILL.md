@@ -27,13 +27,13 @@ skill: `e2e/layout.spec.ts` geometry invariants and `e2e/vrt.spec.ts` VRT).
 
 - App: `apps/web`
 - Test location: `src/tests/**/*.test.tsx` (mirror the path of the code under
-  test without its route groups, e.g. code at `src/app/(app)/page.tsx` → test at
-  `src/tests/app/page.test.tsx`)
+  test without `[locale]` and its route groups, e.g. code at
+  `src/app/[locale]/(app)/page.tsx` → test at `src/tests/app/page.test.tsx`)
 - Utilities:
   - `src/tests/testUtils.tsx` — `customRender` (re-exported as `render`)
   - `src/tests/vitest.setup.js` — global mocks (`matchMedia`,
     `IntersectionObserver`, `ResizeObserver`, `scrollBy`, `next/router`, the
-    logo image)
+    logo image, `next-intl/server`, `@/i18n/navigation`)
 - Reference: `src/tests/app/page.test.tsx`.
 - Full conventions: see `apps/web/AGENTS.md` (always loaded).
 
@@ -58,11 +58,16 @@ skill: `e2e/layout.spec.ts` geometry invariants and `e2e/vrt.spec.ts` VRT).
    (they return a `Promise<ReactElement>`):
 
    ```tsx
-   import MyPage from "../../app/(app)/page";
+   import MyPage from "../../app/[locale]/(app)/page";
 
    it("renders", async () => {
      await act(async () => {
-       render(await MyPage());
+       render(
+         await MyPage({
+           params: Promise.resolve({ locale: "en" }),
+           searchParams: Promise.resolve({}),
+         }),
+       );
      });
      await waitFor(() => {
        expect(screen.getByText(/title/i)).toBeInTheDocument();
@@ -80,6 +85,9 @@ skill: `e2e/layout.spec.ts` geometry invariants and `e2e/vrt.spec.ts` VRT).
 5. **For router-dependent components**, `testUtils.tsx` injects a mock
    `NextRouter` via `RouterContext`. Override per-test by passing
    `{ router: { ...customRouter } }` as the second argument to `render`.
+   To check where links and presses lead with their locale, call
+   `vi.unmock('@/i18n/navigation')` and mock `next/navigation` instead, as
+   `src/tests/components/Navigation/Toolbar.test.tsx` does.
 
 6. **Add global mocks** (browser APIs, `next/router`, etc.) to
    `src/tests/vitest.setup.js`, NOT per-test. The ones listed in Scope are
