@@ -218,7 +218,7 @@ list.
 | `nps docker.start.web`     | Start the web container via docker-compose  |
 | `nps start`                | Start the built web app in production mode  |
 
-> Single test file: `cd apps/web && pnpm test -- path/to/test.test.tsx`
+> Single test file: `cd apps/web && pnpm test path/to/test.test.tsx`
 
 Workspace apps join the parallel test orchestration by defining `test` for
 unit/component tests and `test:e2e` for E2E tests. Live tests are opt-in and

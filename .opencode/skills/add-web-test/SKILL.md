@@ -116,7 +116,7 @@ layout assertion here tests nothing.
 
 <Verify>
 
-- `cd apps/web && pnpm test -- path/to/test.test.tsx` — single file
+- `cd apps/web && pnpm test path/to/test.test.tsx` — single file
 - `nps test.web` / `nps test.web.unit` — all Vitest unit/component tests through Turbo
 - `nps test.watch` — watch mode
 - `nps lint.web` + `nps typecheck.web` — keep the test green with lint/types

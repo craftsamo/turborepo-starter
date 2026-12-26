@@ -76,7 +76,7 @@ full options.
   `nps test.web.e2e.[desktop|tablet|mobile|all]`, `nps test.web.live`,
   `nps test.watch`
 - **Dev**: `nps dev` (all), `nps dev.web`
-- **Single test**: `cd apps/web && pnpm test -- path/to/test.test.tsx`
+- **Single test**: `cd apps/web && pnpm test path/to/test.test.tsx`
 - **VRT baselines**: `nps vrt.accept` (copy the ones CI rendered for this
   commit), `nps vrt.update` (render them locally in Docker)
 - **Release**: the Release Drafter workflow drafts the next release with
