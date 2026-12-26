@@ -1,24 +1,67 @@
 import '@testing-library/dom';
-import { act, render, screen, within } from '../../testUtils';
-import { Toolbar } from '../../../components/Navigation';
+import { act, render, screen, userEvent, within } from '../../testUtils';
+import { navItems, Toolbar, type NavItem, type ToolbarProps } from '../../../components/Navigation';
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/showcase/streaming' }));
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/showcase/streaming',
+}));
+
+const many: NavItem[] = [
+  ...navItems,
+  ...['Products', 'Pricing', 'Blog'].map((label) => ({ label, href: `/${label}`, icon: null })),
+];
+
+const renderToolbar = async (props?: Partial<ToolbarProps>) => {
+  // A link prefetches when the pointer reaches it.
+  render(<Toolbar items={navItems} {...props} />, { router: { prefetch: async () => {} } });
+  await act(async () => {});
+  return { nav: screen.getByRole('navigation', { name: 'Primary' }), user: userEvent.setup() };
+};
+
+const names = (nav: HTMLElement) =>
+  within(within(nav).getByRole('list'))
+    .getAllByRole('listitem')
+    .map((tab) => tab.textContent);
 
 describe('Toolbar', () => {
-  it('marks the item of the page itself and not its parent', async () => {
-    await act(async () => {
-      render(
-        <Toolbar
-          items={[
-            { label: 'Showcase', href: '/showcase', icon: null },
-            { label: 'Streaming', href: '/showcase/streaming', icon: null },
-          ]}
-        />,
-      );
-    });
+  it('has a tab for every item but home, where the logo leads', async () => {
+    const { nav } = await renderToolbar();
 
-    const nav = screen.getByRole('navigation', { name: 'Primary' });
+    expect(names(nav)).toEqual(['Showcase', 'Streaming', 'GitHub']);
+    expect(screen.getByRole('link', { name: /Turborepo Starter/ })).toHaveAttribute('href', '/');
+  });
+
+  it('marks the tab of the page itself and not its parent', async () => {
+    const { nav } = await renderToolbar();
+
     const current = within(nav).getAllByRole('link', { current: 'page' });
-    expect(current.map((link) => link.textContent)).toEqual(['Streaming']);
+    expect(current.map((tab) => tab.textContent)).toEqual(['Streaming']);
+  });
+
+  it.each([2, 3, Infinity])('keeps all tabs in one list when %s show in full', async (count) => {
+    const { nav } = await renderToolbar({ items: many, visibleTabs: count });
+
+    expect(names(nav)).toEqual(many.slice(1).map(({ label }) => label));
+  });
+
+  it('keeps the names of its tabs without labels', async () => {
+    const { nav } = await renderToolbar({ labels: 'hidden' });
+
+    expect(within(nav).getByRole('link', { name: 'Streaming' })).toBeInTheDocument();
+  });
+
+  it('keeps the focus off its arrows, which screen readers do not know', async () => {
+    const { user } = await renderToolbar();
+
+    await user.click(document.querySelector('button[aria-hidden]')!);
+
+    expect(document.body).toHaveFocus();
+  });
+
+  it('opens another site in a new tab, and has what is given for its end', async () => {
+    const { nav } = await renderToolbar({ end: 'Demo user' });
+
+    expect(within(nav).getByRole('link', { name: 'GitHub' })).toHaveAttribute('target', '_blank');
+    expect(screen.getByText('Demo user')).toBeInTheDocument();
   });
 });

@@ -51,6 +51,15 @@ const openMenu = async (page: Page) => {
 };
 const menuList = (page: Page) => page.getByRole('navigation', { name: 'Menu' });
 
+/** Puts more tabs into the top bar than the app has, by copying its last one. */
+const addTabs = (page: Page, count: number) =>
+  toolbarNav(page)
+    .getByRole('list')
+    .evaluate((list, copies) => {
+      const tab = list.lastElementChild!;
+      for (let i = 0; i < copies; i += 1) list.append(tab.cloneNode(true));
+    }, count);
+
 for (const { path, heading } of routes) {
   test.describe(`layout invariants: ${path}`, () => {
     test.beforeEach(async ({ page }) => {
@@ -244,5 +253,32 @@ test.describe('layout invariants: floating bottom bar', () => {
     expect(await canBePressed(), 'the list must overflow for this to check anything').toBe(false);
     await last.scrollIntoViewIfNeeded();
     expect(await canBePressed(), 'the last item').toBe(true);
+  });
+});
+
+test.describe('layout invariants: tabs of the top bar', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/showcase');
+    test.skip(!(await toolbarNav(page).isVisible()), 'below sm the tabs are at the bottom');
+  });
+
+  test('scrolls to the tabs it has no room for', async ({ page }) => {
+    await addTabs(page, 12);
+    const row = toolbar(page).locator('[data-slot="tab-row"]');
+    const last = toolbarNav(page).getByRole('listitem').last();
+    const isInSight = async () => {
+      const [rowBox, box] = await Promise.all([row.boundingBox(), last.boundingBox()]);
+      return box!.x >= rowBox!.x && box!.x + box!.width <= rowBox!.x + rowBox!.width + 1;
+    };
+    expect(await isInSight()).toBe(false);
+
+    // The arrow is there for as long as there is more behind it.
+    const arrow = toolbar(page).locator('button[aria-hidden]').last();
+    await expect(async () => {
+      if (!(await isInSight())) await arrow.click({ timeout: 500 });
+      expect(await isInSight()).toBe(true);
+    }).toPass();
+
+    await expect(arrow).toHaveCSS('opacity', '0');
   });
 });

@@ -45,16 +45,31 @@ export interface NavigationVariantProps {
   surface?: NavigationSurface;
 }
 
+/** What both bars take. Give them the same, or each its own. */
 export interface NavigationProps extends NavigationVariantProps {
   items: NavItem[];
+  /** Labels of the tabs (defaults to `visible`). */
+  labels?: NavigationLabels;
 }
 
 export interface BottomNavProps extends NavigationProps {
-  /** Labels of the tabs (defaults to `visible`). */
-  labels?: NavigationLabels;
   /**
    * Shown above the items of the menu, such as who is signed in. The menu then
    * has its button even when every item has a tab.
    */
   menuHeader?: ReactNode;
+}
+
+export interface ToolbarProps extends NavigationProps {
+  /**
+   * How many tabs show in full (defaults to 3). A part of the next one shows too,
+   * so that the rest is seen to be there, and the tabs scroll sideways.
+   * `Infinity` lets the bar grow as wide as the page.
+   */
+  visibleTabs?: number;
+  /**
+   * Shown at the end of the bar, such as the picture of who is signed in. Keep it
+   * small: the tabs give way to it.
+   */
+  end?: ReactNode;
 }
