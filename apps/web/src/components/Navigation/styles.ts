@@ -33,6 +33,15 @@ export const bottomNavClearance = [
 export const timing =
   'duration-350 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none';
 
+/** The fill under a current tab or row. */
+export const currentFill = 'bg-foreground/[0.07] dark:bg-primary/25';
+
+/** The text on that fill. */
+export const currentText = 'text-primary dark:text-foreground';
+
+/** A tab or row that is not current. */
+export const restingText = 'text-foreground/80 hover:text-foreground';
+
 /**
  * Shared surface treatment so the top and bottom chrome stay visually aligned.
  *

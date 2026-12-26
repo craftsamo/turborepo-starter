@@ -6,15 +6,15 @@ import { cva } from 'class-variance-authority';
 import { cn } from '@workspace/ui/lib/utils';
 import { BottomTools } from './BottomTools';
 import { findCurrent } from './selectItems';
-import { navigationSurfaceVariants } from './styles';
+import { currentFill, currentText, navigationSurfaceVariants, restingText, timing } from './styles';
 import type { BottomNavProps } from './types';
 import { useDisclosure } from './useDisclosure';
 import { useHideOnScroll } from './useHideOnScroll';
 import { useNavTools } from './useNavTools';
 
-const bottomBarVariants = cva(
+const barVariants = cva(
   // From `sm` up only the tools are left of it, in the corner.
-  'z-40 sm:fixed sm:right-4 sm:bottom-[calc(1rem+env(safe-area-inset-bottom))]',
+  'transition-[translate] sm:fixed sm:right-4 sm:bottom-[calc(1rem+env(safe-area-inset-bottom))]',
   {
     variants: {
       variant: {
@@ -22,56 +22,41 @@ const bottomBarVariants = cva(
           'max-sm:relative max-sm:flex max-sm:items-stretch max-sm:pb-[env(safe-area-inset-bottom)]',
         /** The box also holds the empty line beside its buttons, which takes no presses. */
         floating:
-          'pointer-events-none transition-transform duration-200 ease-out motion-reduce:transition-none max-sm:fixed max-sm:inset-x-0 max-sm:bottom-[calc(1rem+env(safe-area-inset-bottom))] max-sm:mx-auto max-sm:flex max-sm:w-[calc(100%-2rem)] max-sm:max-w-80 max-sm:flex-col-reverse max-sm:items-end max-sm:gap-2',
+          'pointer-events-none max-sm:fixed max-sm:inset-x-0 max-sm:bottom-[calc(1rem+env(safe-area-inset-bottom))] max-sm:mx-auto max-sm:flex max-sm:w-[calc(100%-2rem)] max-sm:max-w-80 max-sm:flex-col-reverse max-sm:items-end max-sm:gap-2',
       },
+      /** `--bar` is the height of a floating bar with its padding and border. */
+      compact: { true: '[--bar:3.375rem]', false: '[--bar:4.125rem]' },
     },
-    defaultVariants: { variant: 'docked' },
   },
 );
 
+/** The fill of the bar, under the tabs and the tools. */
+const groundVariants = cva('absolute inset-x-0 bottom-0 sm:hidden', {
+  variants: {
+    variant: { docked: 'min-h-full border-t', floating: 'min-h-(--bar) rounded-full' },
+  },
+});
+
 const tabVariants = cva(
-  'flex w-full select-none flex-col items-center justify-center text-xs transition-[color,background-color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:scale-[0.97] [&_svg]:size-5',
+  'flex w-full select-none flex-col items-center justify-center text-xs transition-[color,background-color,scale] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:scale-[0.97] [&_svg]:size-5 [&_svg]:shrink-0',
   {
     variants: {
-      variant: {
-        docked: '',
-        floating: 'rounded-full',
-      },
-      labels: {
-        visible: '',
-        hidden: '',
-      },
-      active: {
-        true: '',
-        false: '',
-      },
+      variant: { docked: 'h-12 gap-1', floating: 'rounded-full' },
+      compact: { true: '', false: '' },
+      current: { true: '', false: '' },
     },
     compoundVariants: [
-      { variant: 'docked', className: 'h-12 gap-1' },
-      { variant: 'floating', labels: 'visible', className: 'h-14 gap-0.5' },
-      { variant: 'floating', labels: 'hidden', className: 'h-11' },
-      { variant: 'docked', active: true, className: 'text-foreground' },
+      { variant: 'floating', compact: false, className: 'h-14 gap-0.5' },
+      { variant: 'floating', compact: true, className: 'h-11' },
+      { variant: 'floating', current: true, className: [currentFill, currentText] },
+      { variant: 'floating', current: false, className: restingText },
+      { variant: 'docked', current: true, className: 'text-foreground' },
       {
         variant: 'docked',
-        active: false,
+        current: false,
         className: 'text-muted-foreground hover:text-foreground',
       },
-      {
-        variant: 'floating',
-        active: true,
-        className: 'bg-foreground/[0.07] text-primary dark:bg-primary/25 dark:text-foreground',
-      },
-      {
-        variant: 'floating',
-        active: false,
-        className: 'text-foreground/80 hover:text-foreground',
-      },
     ],
-    defaultVariants: {
-      variant: 'docked',
-      labels: 'visible',
-      active: false,
-    },
   },
 );
 
@@ -98,64 +83,66 @@ export const BottomNav = ({
   const tools = useNavTools();
   const toolbox = useDisclosure();
   const { hidden, show } = useHideOnScroll(pathname);
-  const docked = variant === 'docked';
+
   const current = findCurrent(items, pathname);
+  const docked = variant === 'docked';
+  const slidAway = hidden && !toolbox.open;
+  /** Whether a tab is only its icon. */
+  const compact = labels === 'hidden';
 
   return (
-    <div
-      data-slot='bottom-bar'
-      data-variant={variant}
-      data-labels={labels}
-      data-bare={tools.length === 0 || undefined}
-      data-hidden={(!docked && hidden && !toolbox.open) || undefined}
-      onFocus={show}
-      className={cn(
-        bottomBarVariants({ variant }),
-        'max-sm:data-hidden:not-focus-within:translate-y-[calc(100%+1rem+env(safe-area-inset-bottom))]',
-      )}
-    >
-      {docked && (
+    <div className='relative z-40'>
+      <div
+        data-slot='bottom-bar'
+        data-variant={variant}
+        data-labels={labels}
+        data-bare={tools.length === 0 || undefined}
+        data-hidden={(!docked && slidAway) || undefined}
+        onFocus={show}
+        className={cn(
+          barVariants({ variant, compact }),
+          timing,
+          'max-sm:data-hidden:not-focus-within:translate-y-[calc(100%+1rem+env(safe-area-inset-bottom))]',
+        )}
+      >
+        <nav
+          aria-label='Primary'
+          className={cn(
+            'pointer-events-auto relative z-10 sm:hidden',
+            docked ? 'min-w-0 flex-1' : 'w-full border border-transparent p-1',
+          )}
+        >
+          <ul className='flex items-stretch'>
+            {items.map((tab) => (
+              <li key={tab.href} className='min-w-0 flex-1'>
+                <Link
+                  href={tab.href}
+                  aria-current={tab === current ? 'page' : undefined}
+                  {...(tab.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  className={tabVariants({ variant, compact, current: tab === current })}
+                >
+                  {tab.icon}
+                  <span className={compact ? 'sr-only' : 'max-w-full truncate'}>{tab.label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        {tools.length > 0 && (
+          <div className={cn('relative z-10 flex', docked ? 'items-center max-sm:pr-1' : 'gap-2')}>
+            <BottomTools tools={tools} toolbox={toolbox} surface={surface} docked={docked} />
+          </div>
+        )}
+
         <span
           aria-hidden='true'
           className={cn(
             navigationSurfaceVariants({ variant, surface }),
-            'absolute inset-0 border-t sm:hidden',
+            groundVariants({ variant }),
           )}
         />
-      )}
-      <nav
-        aria-label='Primary'
-        className={cn(
-          'relative sm:hidden',
-          docked
-            ? 'flex-1'
-            : [
-                navigationSurfaceVariants({ variant, surface }),
-                'pointer-events-auto w-full rounded-full p-1',
-              ],
-        )}
-      >
-        <ul className='flex items-stretch'>
-          {items.map((item) => (
-            <li key={item.href} className='flex-1'>
-              <Link
-                href={item.href}
-                aria-current={item === current ? 'page' : undefined}
-                {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                className={tabVariants({ variant, labels, active: item === current })}
-              >
-                {item.icon}
-                <span className={labels === 'hidden' ? 'sr-only' : undefined}>{item.label}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      {tools.length > 0 && (
-        <div className={cn('relative', docked && 'flex items-center max-sm:pr-1')}>
-          <BottomTools tools={tools} toolbox={toolbox} surface={surface} docked={docked} />
-        </div>
-      )}
+      </div>
     </div>
   );
 };
