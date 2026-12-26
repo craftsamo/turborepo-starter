@@ -27,7 +27,8 @@ skill: `e2e/layout.spec.ts` geometry invariants and `e2e/vrt.spec.ts` VRT).
 
 - App: `apps/web`
 - Test location: `src/tests/**/*.test.tsx` (mirror the path of the code under
-  test, e.g. code at `src/app/page.tsx` → test at `src/tests/app/page.test.tsx`)
+  test without its route groups, e.g. code at `src/app/(app)/page.tsx` → test at
+  `src/tests/app/page.test.tsx`)
 - Utilities:
   - `src/tests/testUtils.tsx` — `customRender` (re-exported as `render`)
   - `src/tests/vitest.setup.js` — global mocks (`matchMedia`,
@@ -56,7 +57,7 @@ skill: `e2e/layout.spec.ts` geometry invariants and `e2e/vrt.spec.ts` VRT).
    (they return a `Promise<ReactElement>`):
 
    ```tsx
-   import MyPage from "../../app/page";
+   import MyPage from "../../app/(app)/page";
 
    it("renders", async () => {
      await act(async () => {
@@ -68,7 +69,7 @@ skill: `e2e/layout.spec.ts` geometry invariants and `e2e/vrt.spec.ts` VRT).
    });
    ```
 
-   See `src/tests/app/page.test.tsx:5-14` for the exact pattern.
+   See `src/tests/app/page.test.tsx` for the exact pattern.
 
 4. **For client components** that use Redux, the wrapper already provides
    `ReduxToolProvider` with the real store. Dispatch via `useAppDispatch` inside

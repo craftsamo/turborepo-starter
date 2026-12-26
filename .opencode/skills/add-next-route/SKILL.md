@@ -1,7 +1,7 @@
 ---
 name: add-next-route
 description: |-
-  Use when adding a new Next.js App Router route or route group to apps/web (page.tsx, layout.tsx, loading.tsx, route groups). Covers async server components, PageProps/LayoutProps from @workspace/types/web, awaiting Promise params/searchParams, route-local _components/_utils, and the _components/NotFound 404 pieces. Trigger keywords: "new route", "page.tsx", "layout.tsx", "App Router", "route group", "Next 16".
+  Use when adding a new Next.js App Router route or route group to apps/web (page.tsx, layout.tsx, loading.tsx, route groups). Covers async server components, PageProps/LayoutProps from @workspace/types/web, awaiting Promise params/searchParams, route-local _components/_utils, and the global-not-found.tsx 404 document. Trigger keywords: "new route", "page.tsx", "layout.tsx", "App Router", "route group", "Next 16".
 license: MIT
 compatibility: opencode
 metadata:
@@ -22,10 +22,10 @@ co-locating route-specific components.
 
 - App: `apps/web`, under `src/app/`
 - Route file types: `page.tsx`, `layout.tsx`, `loading.tsx` (optional),
-  `not-found.tsx` (do NOT add top-level — use the existing route group)
+  `not-found.tsx` (do NOT add top-level — extend `global-not-found.tsx`)
 - Full conventions: see `apps/web/AGENTS.md` (always loaded).
-- Reference routes: `src/app/page.tsx`, `src/app/layout.tsx`,
-  `src/app/global-not-found.tsx` (composes `src/app/_components/NotFound`).
+- Reference routes: `src/app/(app)/page.tsx`, `src/app/layout.tsx`,
+  `src/app/global-not-found.tsx` (self-contained 404 document).
 
 </Scope>
 
@@ -125,9 +125,8 @@ co-locating route-specific components.
 6. **404 handling**: do NOT add a top-level `not-found.tsx`.
    `src/app/global-not-found.tsx` renders its own HTML document and composes its
    layout inline (`<main>` + `Container`) with the shared `Heading` / `Text`
-   primitives from `@/components` and the `BackHomeButton` from
-   `src/app/_components/NotFound`. Extend the 404 document or those pieces if you
-   need route-specific not-found UI.
+   primitives from `@/components` and an inline back-home `Button` + `Link`.
+   Extend the 404 document itself instead.
 
 7. **Import UI via subpaths**: `@workspace/ui/components/<name>`,
    `@workspace/ui/lib/utils` (for `cn`). Never deep-import via relative paths.
@@ -149,8 +148,8 @@ co-locating route-specific components.
 
 - Do NOT make `params` / `searchParams` synchronous — Next 16 + React 19 pass
   them as `Promise<...>`. Always `await`.
-- Do NOT add a top-level `not-found.tsx` — extend the `_components/NotFound`
-  pieces composed by `global-not-found.tsx` instead.
+- Do NOT add a top-level `not-found.tsx` — extend the 404 document in
+  `global-not-found.tsx` instead.
 - Do NOT default to `'use client'` for pages/layouts — server components are
   the default; add the directive only when needed.
 - Do NOT deep-import UI via relative paths — use the `@workspace/ui/*`
