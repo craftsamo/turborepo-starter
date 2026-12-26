@@ -17,6 +17,6 @@ export default defineConfig({
     environment,
     globals: true,
     include: testInclude,
-    exclude: testExclude.app,
+    exclude: [...testExclude.app, 'src/tests/helpers/**'],
   },
 });
