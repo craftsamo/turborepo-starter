@@ -41,6 +41,7 @@ the root AGENTS.md.
   - VRT helpers: `vrt`, `isVrtPlatform`, `isVrtUpdate`, `hasVrtBaselines`.
 - App specs: `apps/web/e2e/`
   - `showcase.spec.ts` — functional flows (navigation, interaction, state).
+  - `navigation.spec.ts` — the bars at work (tabs, menu, theme button).
   - `layout.spec.ts` — geometry invariants per route x viewport.
   - `a11y.spec.ts` — text contrast per route x viewport x color scheme.
   - `vrt.spec.ts` — screenshot comparison per route x viewport x color scheme.
@@ -111,9 +112,10 @@ the root AGENTS.md.
 
 Each spec file has a distinct job; keep assertions in the right one:
 
-- **Functional spec** (`showcase.spec.ts`): user flows only — navigation,
-  URL changes, real store/toast/state wiring on a live page. Copy coverage
-  and per-variant semantics belong in Vitest (`add-web-test`), not here.
+- **Functional spec** (`showcase.spec.ts`, `navigation.spec.ts`): user flows
+  only — navigation, URL changes, real store/toast/state wiring on a live
+  page. Copy coverage and per-variant semantics belong in Vitest
+  (`add-web-test`), not here.
 - **Layout spec** (`layout.spec.ts`): geometry invariants only. At most one
   copy assertion per route — the `h1` anchor that proves the page loaded.
   If you are asserting text beyond that, it is in the wrong file.

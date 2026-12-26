@@ -32,7 +32,8 @@ skill: `e2e/layout.spec.ts` geometry invariants and `e2e/vrt.spec.ts` VRT).
 - Utilities:
   - `src/tests/testUtils.tsx` — `customRender` (re-exported as `render`)
   - `src/tests/vitest.setup.js` — global mocks (`matchMedia`,
-    `IntersectionObserver`, `next/router`)
+    `IntersectionObserver`, `ResizeObserver`, `scrollBy`, `next/router`, the
+    logo image)
 - Reference: `src/tests/app/page.test.tsx`.
 - Full conventions: see `apps/web/AGENTS.md` (always loaded).
 
@@ -81,8 +82,8 @@ skill: `e2e/layout.spec.ts` geometry invariants and `e2e/vrt.spec.ts` VRT).
    `{ router: { ...customRouter } }` as the second argument to `render`.
 
 6. **Add global mocks** (browser APIs, `next/router`, etc.) to
-   `src/tests/vitest.setup.js`, NOT per-test. `matchMedia`,
-   `IntersectionObserver`, and `next/router` are already mocked there.
+   `src/tests/vitest.setup.js`, NOT per-test. The ones listed in Scope are
+   already mocked there.
 
 7. Use `@testing-library/jest-dom` matchers (`toBeInTheDocument`, ...) — they
    are wired up in `vitest.setup.js`.

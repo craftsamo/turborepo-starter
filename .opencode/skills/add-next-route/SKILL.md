@@ -54,31 +54,30 @@ co-locating route-specific components.
    `Params` in `packages/types/src/web/layout.ts`.)
 
    Page chrome lives in a route-group `layout.tsx`, not the page, as a fixed
-   app-shell frame: `Toolbar` (every viewport; logo only on mobile) at the top
-   and `BottomNav` (mobile) at the bottom. Each page (or a nested route-group
-   layout) owns the `Screen` between them so it can choose `mode` (`flow`
-   default / `full` / `snap`) and place its `Footer` explicitly. `Section`
-   follows the parent Screen mode automatically: natural height in `flow`, full
-   visible height in `full`, and full height plus snap points in `snap`.
+   app-shell frame: `Toolbar` at the top (logo only on mobile) and `BottomNav`
+   at the bottom (tabs and menu on mobile, only the tools from `sm` up). Each
+   page (or a nested route-group layout) owns the `Screen` between them so it can
+   choose `mode` (`flow` default / `full` / `snap`) and place its `Footer`
+   explicitly. `Section` follows the parent Screen mode automatically: natural
+   height in `flow`, full visible height in `full`, and full height plus snap
+   points in `snap`.
    ```tsx
    // app/(app)/layout.tsx
-   import {
-     BottomNav,
-     Toolbar,
-     type NavigationSurface,
-     type NavigationVariant,
-   } from '@/components/Navigation';
+   import { BottomNav, navItems, Toolbar } from '@/components/Navigation';
 
-   const toolbarVariant: NavigationVariant = 'docked';
-   const bottomNavVariant: NavigationVariant = 'floating';
-   const bottomNavSurface: NavigationSurface = 'glass';
+   const look = { variant: 'floating', surface: 'glass' } as const;
 
    <div className='flex h-svh flex-col overflow-hidden'>
-     <Toolbar variant={toolbarVariant} />
+     <Toolbar items={navItems} {...look} />
      {children}
-     <BottomNav variant={bottomNavVariant} surface={bottomNavSurface} />
+     <BottomNav items={navItems} {...look} />
    </div>
    ```
+
+   To list the route in the navigation, add it to `navItems` in
+   `components/Navigation/items.tsx`. Mark it `primary` only when it should have
+   one of the four tabs of a phone; the menu there and the top bar list it either
+   way. (Where no item is marked, the first four have the tabs.)
 
    ```tsx
    // app/(app)/page.tsx — omit mode for normal flow
