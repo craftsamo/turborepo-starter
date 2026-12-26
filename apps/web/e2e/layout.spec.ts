@@ -6,6 +6,7 @@ import {
   expectScreenOwnsScroll,
   expectSectionsFillScreen,
 } from '@workspace/playwright';
+import { expand, settle } from './disclosure';
 
 /**
  * Layout invariants — geometry contracts that must hold on every route at
@@ -29,18 +30,6 @@ const bottomNav = (page: Page) => bottomBar(page).getByRole('navigation', { name
 const menuButton = (page: Page) => page.getByRole('button', { name: 'Menu' });
 const screen = (page: Page) => page.locator('main[data-mode]');
 
-/**
- * Measures only once what slides or grows has settled. A press can cancel a
- * transition, and one transition can start another.
- */
-const settle = (locator: Locator) =>
-  locator.evaluate(async (el) => {
-    const running = () => el.getAnimations({ subtree: true });
-    while (running().length > 0) {
-      await Promise.allSettled(running().map((animation) => animation.finished));
-    }
-  });
-
 /** Opens the menu of a phone; retried, since a press before hydration does nothing. */
 const openMenu = async (page: Page) => {
   await expect(async () => {
@@ -50,6 +39,20 @@ const openMenu = async (page: Page) => {
   await settle(bottomBar(page));
 };
 const menuList = (page: Page) => page.getByRole('navigation', { name: 'Menu' });
+
+/** A label that is cut ends in an ellipsis, and nothing overflows the page to tell. */
+const expectWholeLabels = async (nav: Locator) => {
+  const links = await nav.getByRole('link').all();
+  expect(links.length, 'links to check').toBeGreaterThan(0);
+  for (const link of links) {
+    const cut = await link.evaluate((el) =>
+      [...el.querySelectorAll('span')]
+        .filter((span) => span.scrollWidth > span.clientWidth)
+        .map((span) => `${span.textContent}: ${span.scrollWidth}px in ${span.clientWidth}px`),
+    );
+    expect(cut, 'labels that are cut').toEqual([]);
+  }
+};
 
 /** Puts more tabs into the top bar than the app has, by copying its last one. */
 const addTabs = (page: Page, count: number) =>
@@ -194,6 +197,64 @@ test.describe('layout invariants: snap mode', () => {
     });
 
     expect(top).toBe(0);
+  });
+});
+
+test.describe('layout invariants: stowed tools', () => {
+  test('come out above their button, in sight and within reach', async ({ page }) => {
+    await page.goto('/showcase');
+    const preferences = page.getByRole('button', { name: 'Preferences' });
+    await expand(preferences);
+    await settle(bottomBar(page));
+
+    const tools = [
+      page.getByRole('button', { name: 'Switch to 日本語' }),
+      page.getByRole('button', { name: 'Toggle color theme' }),
+    ] as const;
+    const { width, height } = page.viewportSize()!;
+    const anchor = (await preferences.boundingBox())!;
+    for (const tool of tools) {
+      const box = (await tool.boundingBox())!;
+      expect(box.x, 'left edge').toBeGreaterThanOrEqual(0);
+      expect(box.y, 'top edge').toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, 'right edge').toBeLessThanOrEqual(width);
+      expect(box.y + box.height, 'bottom edge').toBeLessThanOrEqual(height);
+      expect(box.y + box.height, 'above the button').toBeLessThanOrEqual(anchor.y);
+      expect(
+        Math.abs(box.x + box.width - (anchor.x + anchor.width)),
+        'right edges of the tool and the button',
+      ).toBeLessThanOrEqual(1);
+
+      const { pressable, cut } = await tool.evaluate((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return {
+          pressable: el.contains(document.elementFromPoint(x + width / 2, y + height / 2)),
+          cut: el.scrollWidth - el.clientWidth,
+        };
+      });
+      expect(pressable, 'a press at its center').toBe(true);
+      expect(cut, 'its words must not be cut').toBeLessThanOrEqual(0);
+    }
+    await expectNoOverlap(tools[0], tools[1], { label: 'Language switch vs theme toggle' });
+  });
+});
+
+test.describe('layout invariants: Japanese', () => {
+  test('fits the Japanese labels', async ({ page }) => {
+    await page.goto('/ja/showcase');
+    await expect(page.getByRole('heading', { name: '触れて確かめる基盤。' })).toBeVisible();
+
+    await expectNoHorizontalOverflow(page);
+    await expectWholeLabels(
+      page.getByRole('navigation', { name: 'メイン' }).filter({ visible: true }),
+    );
+
+    const menu = page.getByRole('button', { name: 'メニュー' });
+    if (await menu.isVisible()) {
+      await expand(menu);
+      await settle(bottomBar(page));
+      await expectWholeLabels(page.getByRole('navigation', { name: 'メニュー' }));
+    }
   });
 });
 

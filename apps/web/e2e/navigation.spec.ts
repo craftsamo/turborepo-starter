@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expand } from './disclosure';
 
 /** The navigation at work. Where it is and what it covers is in layout.spec.ts. */
 
+const preferencesButton = (page: Page) => page.getByRole('button', { name: 'Preferences' });
 const menuButton = (page: Page) => page.getByRole('button', { name: 'Menu' });
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Menu' });
 /** The tabs of the bar that is on screen: at the bottom of a phone, else at the top. */
@@ -9,11 +11,13 @@ const tabs = (page: Page) =>
   page.getByRole('navigation', { name: 'Primary' }).filter({ visible: true });
 
 /**
- * Presses the theme button until the theme changes. Before hydration a press
- * does nothing, or leaves the app when it is on a link, so this also tells when
- * the page is ready for a press that must count.
+ * Brings the stowed tools out, presses the theme button until the theme changes
+ * and puts the tools away again. Before hydration a press does nothing, or leaves
+ * the app when it is on a link, so this also tells when the page is ready for a
+ * press that must count.
  */
 const toggleTheme = async (page: Page) => {
+  await expand(preferencesButton(page));
   const html = page.locator('html');
   const dark = await html.evaluate((el) => el.classList.contains('dark'));
   await expect(async () => {
@@ -22,6 +26,8 @@ const toggleTheme = async (page: Page) => {
       timeout: 1_000,
     });
   }).toPass();
+  await page.keyboard.press('Escape');
+  await expect(preferencesButton(page)).toHaveAttribute('aria-expanded', 'false');
 };
 
 const openMenu = async (page: Page) => {
@@ -30,14 +36,14 @@ const openMenu = async (page: Page) => {
 };
 
 test('the theme button works where it stands', async ({ page }) => {
-  await page.goto('/showcase');
+  await page.goto('/en/showcase');
 
   // A real press, since the button lies on glass over the page.
   await toggleTheme(page);
 });
 
 test('marks a pressed tab before its page has come', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/en');
   await toggleTheme(page);
   // The page is held back until its tab has been looked at.
   let release = () => {};
@@ -49,7 +55,7 @@ test('marks a pressed tab before its page has come', async ({ page }) => {
     await route.continue();
   });
   // Leaves out what was fetched before the route was in place.
-  await page.evaluate(() => window.history.replaceState(window.history.state, '', '/?fresh'));
+  await page.evaluate(() => window.history.replaceState(window.history.state, '', '/en?fresh'));
   const tab = tabs(page).getByRole('link', { name: 'Showcase' });
   await expect(tab).not.toHaveAttribute('aria-current', 'page');
 
@@ -57,16 +63,24 @@ test('marks a pressed tab before its page has come', async ({ page }) => {
 
   await expect(tab).toHaveAttribute('aria-current', 'page');
   release();
-  await expect(page).toHaveURL(/\/showcase$/);
+  await expect(page).toHaveURL(/\/en\/showcase$/);
   await expect(page.getByRole('heading', { name: 'Built to be touched.' })).toBeVisible();
   await expect(tab).toHaveAttribute('aria-current', 'page');
 });
 
 test.describe('the menu of a phone', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/en');
     test.skip(!(await menuButton(page).isVisible()), 'from sm up every item has a tab');
     await toggleTheme(page);
+  });
+
+  test('puts the tools away when the menu opens', async ({ page }) => {
+    await expand(preferencesButton(page));
+
+    await openMenu(page);
+
+    await expect(preferencesButton(page)).toHaveAttribute('aria-expanded', 'false');
   });
 
   test('leads to a page that has no tab', async ({ page }) => {
@@ -74,7 +88,7 @@ test.describe('the menu of a phone', () => {
 
     await menu(page).getByRole('link', { name: 'Streaming' }).click();
 
-    await expect(page).toHaveURL(/\/showcase\/streaming$/);
+    await expect(page).toHaveURL(/\/en\/showcase\/streaming$/);
     await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
     // Its parent has a tab, which stands for it.
     await expect(tabs(page).getByRole('link', { name: 'Showcase' })).toHaveAttribute(
@@ -91,7 +105,7 @@ test.describe('the menu of a phone', () => {
     await page.mouse.click(box.x + 10, box.y + box.height / 2);
 
     await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/en$/);
   });
 
   test('takes no second press where its button was', async ({ page }) => {
