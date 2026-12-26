@@ -177,7 +177,7 @@ Run tests with:
 - `PLAYWRIGHT_BASE_URL=https://staging.example.com nps test.web.live` - Run the
   same Playwright smoke test against an external deployment
 - `nps test.watch` - Watch mode
-- `cd apps/web && pnpm test -- path/to/test.test.tsx` - Single test file
+- `cd apps/web && pnpm test path/to/test.test.tsx` - Single test file
 
 Test utilities:
 
