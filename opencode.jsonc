@@ -153,6 +153,7 @@
     { "action": "skill", "resource": "add-next-route", "effect": "allow" },
     { "action": "skill", "resource": "add-redux-slice", "effect": "allow" },
     { "action": "skill", "resource": "add-shared-type", "effect": "allow" },
+    { "action": "skill", "resource": "add-three-scene", "effect": "allow" },
     { "action": "skill", "resource": "add-ui-component", "effect": "allow" },
     { "action": "skill", "resource": "add-web-test", "effect": "allow" },
     { "action": "skill", "resource": "edit-middleware", "effect": "allow" },
