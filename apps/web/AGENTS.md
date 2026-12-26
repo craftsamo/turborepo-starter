@@ -10,6 +10,8 @@ For general rules and code style guidelines, see @AGENTS.md.
   repository root (`nodeLinker: hoisted` installs `next` there) and heed its
   deprecation notices.
 - `next-themes` for theming, `sonner` for toasts (via `@workspace/ui`).
+- **three** + **React Three Fiber 9** + **drei** for 3D scenes (see
+  Conventions).
 - UI primitives from `@workspace/ui/components/*`; shared types from
   `@workspace/types/web`.
 
@@ -35,6 +37,7 @@ src/
     Navigation/             # chrome: Toolbar + BottomNav; items.tsx (destinations), useNavTools.tsx (theme toggle etc.)
     Footer/                 # app footer (minimal, slim)
     Providers/              # client providers (ReduxTool, NextTheme) — 'use client'
+    Scene/                  # 3D: index.ts for pages (SceneFrame, useReducedMotion), canvas.ts for _scene/ modules (SceneCanvas + hooks)
   store/
     index.ts                # configureStore + typed hooks (useAppDispatch/useAppSelector)
     slices/                 # createSlice reducers (default-exported)
@@ -43,7 +46,7 @@ src/
     ratelimit.ts            # ratelimit() NextProxy wrapper (uses @workspace/constants)
   proxy.ts                  # chain() + config matcher + default export
   tests/                    # Vitest + jsdom (see Testing below)
-  types/                    # app-local types (cross-package types go in @workspace/types)
+  types/                    # app-local types, .glsl imports (cross-package types go in @workspace/types)
 ```
 
 ### Conventions
@@ -167,6 +170,16 @@ src/
   `index.ts` barrel.
 - Import shared constants from `@workspace/constants` (e.g.
   `rateLimitConfigs`, `RateLimitConfig`); never duplicate them locally.
+- **3D scenes**: follow the `add-three-scene` skill, with
+  `app/(app)/showcase/three/` as the example. Outside `components/Scene/`, only
+  files in a route-local `_scene/` folder import `three`, `@react-three/*` or
+  `@/components/Scene/canvas`; pages and `_components/` import
+  `@/components/Scene` and load the scene with `next/dynamic` (`ssr: false`)
+  inside a `SceneFrame`, so no other route downloads three. The canvas draws on
+  demand: animate with `useSceneAnimation` and take colors from
+  `useSceneColors`. State stays on the page side, and all a scene does except
+  moving the camera also works from DOM controls. Shaders are `*.vertex.glsl` /
+  `*.fragment.glsl` files in `_scene/shaders/`, imported as strings.
 
 ### Testing
 
@@ -181,6 +194,10 @@ against Linux-rendered baselines (skipped locally on other platforms; bring in
 the baselines CI rendered with `nps vrt.accept`). New routes must be added to
 the route lists in `e2e/layout.spec.ts`, `e2e/a11y.spec.ts` and
 `e2e/vrt.spec.ts` — the `add-e2e-test` skill covers the workflow.
+
+A 3D scene's contents are unit-tested with `@react-three/test-renderer` under
+`src/tests/**/_scene/`; `e2e/three.spec.ts` covers what needs real WebGL, and
+that no other route downloads three.
 
 Run tests with:
 
