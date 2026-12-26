@@ -14,10 +14,13 @@
     "notFoundDescription": "The page you are looking for does not exist."
   },
   "navigation": {
-    "primary": "Primary navigation",
+    "primary": "Primary",
     "home": "Home",
     "showcase": "Showcase",
+    "streaming": "Streaming",
     "github": "GitHub",
+    "menu": "Menu",
+    "preferences": "Preferences",
     "theme": "Theme",
     "toggleTheme": "Toggle color theme",
     "logoAlt": "Turborepo Starter logo"

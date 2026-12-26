@@ -1,7 +1,7 @@
 'use client';
 
 import { startTransition, useOptimistic } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter } from '@/i18n/navigation';
 
 /**
  * The path whose tab is marked. From a press on, that is where the press leads,

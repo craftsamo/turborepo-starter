@@ -1,12 +1,21 @@
 import '@testing-library/dom';
 import { act, render, screen, userEvent, within } from '../../testUtils';
-import { navItems, Toolbar, type NavItem, type ToolbarProps } from '../../../components/Navigation';
+import {
+  getNavItems,
+  Toolbar,
+  type NavItem,
+  type ToolbarProps,
+} from '../../../components/Navigation';
 
 const push = vi.fn();
-vi.mock('next/navigation', () => ({
-  usePathname: () => '/showcase/streaming',
-  useRouter: () => ({ push }),
+vi.unmock('@/i18n/navigation');
+vi.mock('next/navigation', async (importActual) => ({
+  ...(await importActual<typeof import('next/navigation')>()),
+  usePathname: () => '/en/showcase/streaming',
+  useRouter: () => ({ push, replace: vi.fn(), prefetch: vi.fn() }),
 }));
+
+const navItems = await getNavItems();
 
 const many: NavItem[] = [
   ...navItems,
@@ -32,7 +41,7 @@ describe('Toolbar', () => {
     const { nav } = await renderToolbar();
 
     expect(names(nav)).toEqual(['Showcase', 'Streaming', 'GitHub']);
-    expect(screen.getByRole('link', { name: /Turborepo Starter/ })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: /Turborepo Starter/ })).toHaveAttribute('href', '/en');
   });
 
   it('marks the tab of the page itself and not its parent', async () => {
@@ -70,7 +79,7 @@ describe('Toolbar', () => {
 
     await user.click(within(nav).getByRole('link', { name: 'Showcase' }));
 
-    expect(push).toHaveBeenCalledExactlyOnceWith('/showcase');
+    expect(push).toHaveBeenCalledExactlyOnceWith('/en/showcase');
     expect(within(nav).getByRole('link', { name: 'GitHub' })).toHaveAttribute('target', '_blank');
     expect(screen.getByText('Demo user')).toBeInTheDocument();
   });

@@ -40,6 +40,8 @@ export interface NavTool {
   icon: ReactNode;
   /** A word for the tool, shown beside the icon or in place of it. */
   text: ReactNode;
+  /** What it does is under way: it takes no further press. */
+  busy?: boolean;
   onPress: () => void;
 }
 
