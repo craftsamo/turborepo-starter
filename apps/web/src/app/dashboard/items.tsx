@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { ChartSpline, GalleryVerticalEnd, Github, Home, Package } from 'lucide-react';
+import { ChartSpline, GalleryVerticalEnd, Github, Home, Package, Settings } from 'lucide-react';
 import type { NavItem } from '@/components/Navigation';
 import { OrdersToShip } from './_components/OrdersToShip';
 
@@ -27,6 +27,13 @@ export const dashboardItems: NavItem[] = [
         <OrdersToShip />
       </Suspense>
     ),
+  },
+  {
+    group: 'Store',
+    label: 'Settings',
+    href: '/dashboard/settings',
+    icon: <Settings aria-hidden='true' />,
+    primary: true,
   },
   { group: 'Website', label: 'Home', href: '/', icon: <Home aria-hidden='true' /> },
   {
