@@ -30,7 +30,7 @@ const bottomBarVariants = cva(
 );
 
 const tabVariants = cva(
-  'flex w-full select-none flex-col items-center justify-center gap-1 text-xs transition-[color,background-color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:scale-[0.97] [&_svg]:size-5',
+  'flex w-full select-none flex-col items-center justify-center text-xs transition-[color,background-color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:scale-[0.97] [&_svg]:size-5',
   {
     variants: {
       variant: {
@@ -47,7 +47,7 @@ const tabVariants = cva(
       },
     },
     compoundVariants: [
-      { variant: 'docked', className: 'h-12' },
+      { variant: 'docked', className: 'h-12 gap-1' },
       { variant: 'floating', labels: 'visible', className: 'h-14 gap-0.5' },
       { variant: 'floating', labels: 'hidden', className: 'h-11' },
       { variant: 'docked', active: true, className: 'text-foreground' },
