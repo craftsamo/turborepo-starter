@@ -6,6 +6,7 @@ import {
   expectScreenOwnsScroll,
   expectSectionsFillScreen,
 } from '@workspace/playwright';
+import { makeCompact, sidebarToggle } from './sidebar';
 
 /**
  * Layout invariants — geometry contracts that must hold on every route at
@@ -365,4 +366,290 @@ test.describe('layout invariants: floating top bar', () => {
     await settle(toolbar(page));
     expect(await toolbar(page).boundingBox(), 'the bar is back').toEqual(barBox);
   });
+});
+
+/** The list of the orders and the one that is open beside it. */
+const orderScreens = [
+  '[data-mode][aria-label="Orders"]',
+  '[data-mode][aria-labelledby="order"]',
+] as const;
+
+/**
+ * The dashboard has all its items in a sidebar from lg up, wide or compact, and no
+ * top bar on a phone.
+ */
+const dashboardRoutes = [
+  { path: '/dashboard', heading: /^Revenue is /, screens: ['main[data-mode]'] },
+  {
+    path: '/dashboard/orders',
+    heading: /orders are waiting to ship\.$/,
+    screens: orderScreens,
+  },
+  {
+    path: '/dashboard/orders?order=2384',
+    heading: /^Elena Moreau has waited /,
+    screens: orderScreens,
+  },
+  {
+    path: '/dashboard/settings',
+    heading: 'What customers read on their receipt.',
+    screens: ['main[data-mode]'],
+  },
+] as const;
+
+const sidebar = (page: Page) => page.locator('[data-slot="sidebar-container"]');
+
+/** What is too wide for a screen makes it scroll sideways, and the document does not notice. */
+const expectNoSidewaysScroll = async (region: Locator) => {
+  const excess = await region.evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(excess, 'the screen must not scroll sideways').toBeLessThanOrEqual(0);
+};
+
+for (const { path, heading, screens } of dashboardRoutes) {
+  test.describe(`layout invariants: ${path}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+    });
+
+    test('never overflows horizontally, and only its screens scroll', async ({ page }) => {
+      await expectNoHorizontalOverflow(page);
+      for (const selector of screens) {
+        await expectScreenOwnsScroll(page, selector);
+        await expectNoSidewaysScroll(page.locator(selector));
+      }
+    });
+
+    test('shows one form of the navigation, clear of the heading', async ({ page }) => {
+      const forms = [sidebar(page), toolbar(page), bottomNav(page)];
+      await expectExactlyOneVisible(forms, 'sidebar / top bar / tabs of a phone');
+      for (const form of forms) {
+        if (!(await form.isVisible())) continue;
+        await expectNoOverlap(form, page.getByRole('heading', { name: heading }), {
+          label: 'Navigation vs heading',
+        });
+      }
+    });
+
+    test('nothing lies over the end of a screen', async ({ page }) => {
+      for (const selector of screens) {
+        const region = page.locator(selector);
+        if (!(await region.isVisible())) continue;
+        await region.evaluate((el) => {
+          el.scrollTo({ top: el.scrollHeight, behavior: 'instant' });
+        });
+        await expect(bottomBar(page)).not.toHaveAttribute('data-hidden');
+        await settle(bottomBar(page));
+
+        await expectNoOverlap(bottomBar(page), region.locator(':scope > * > :last-child'), {
+          label: `Bottom bar vs the end of ${selector}`,
+        });
+      }
+    });
+  });
+}
+
+test.describe('layout invariants: orders', () => {
+  const list = (page: Page) => page.getByRole('region', { name: 'Orders' });
+
+  test('stand beside the one that is open, or make way for it on a phone', async ({ page }) => {
+    await page.goto('/dashboard/orders?order=2384');
+    const order = page.getByRole('region', { name: /^Elena Moreau has waited / });
+    await expect(order).toBeVisible();
+    const { width, height } = page.viewportSize()!;
+    const right = (await order.boundingBox())!;
+    expect(right.x + right.width, 'right edge of the order').toBeCloseTo(width, 0);
+    if (width < 768) {
+      await expect(list(page)).toBeHidden();
+      expect(right.x, 'left edge of the order').toBe(0);
+      return;
+    }
+
+    const left = (await list(page).boundingBox())!;
+    expect(left.x + left.width, 'the order begins where the list ends').toBeCloseTo(right.x, 0);
+    expect([left.height, right.height], 'both are as high as the screen').toEqual([height, height]);
+    const receipt = page.getByRole('article');
+    const before = await receipt.boundingBox();
+    await list(page).evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }));
+    expect(await receipt.boundingBox(), 'each scrolls on its own').toEqual(before);
+  });
+
+  test('take the floating bar away on the way down their list', async ({ page }) => {
+    await page.goto('/dashboard/orders');
+    test.skip(await sidebar(page).isVisible(), 'a sidebar stays where it is');
+    const isPhone = await bottomNav(page).isVisible();
+    const bar = isPhone ? bottomBar(page) : toolbar(page);
+
+    // Retry until hydration has attached the scroll listener.
+    await expect(async () => {
+      for (const top of [0, 900]) {
+        await list(page).evaluate((el, y) => el.scrollTo({ top: y, behavior: 'instant' }), top);
+      }
+      await expect(bar).toHaveAttribute('data-hidden', 'true', { timeout: 500 });
+    }).toPass();
+
+    // An order that takes the place of the list has not been scrolled yet.
+    if (!isPhone) return;
+    await list(page).getByRole('listitem').nth(15).getByRole('link').click();
+    await expect(list(page)).toBeHidden();
+    await expect(bar).not.toHaveAttribute('data-hidden');
+  });
+});
+
+test.describe('layout invariants: what a reader changes', () => {
+  test('a name without a space breaks on the receipt instead of widening the page', async ({
+    page,
+  }) => {
+    await page.goto('/dashboard/settings');
+    const name = page.getByRole('textbox', { name: 'Store name' });
+    // Retried from the start, since what is typed before hydration does not reach the receipt.
+    await expect(async () => {
+      await name.fill('');
+      await name.fill('W'.repeat(30));
+      await expect(page.getByRole('article')).toContainText('WWW', { timeout: 500 });
+    }).toPass();
+
+    await expectNoSidewaysScroll(screen(page));
+  });
+
+  test('the filters wrap when the text is too large for one line', async ({ page }) => {
+    await page.goto('/dashboard/orders');
+    const list = page.getByRole('region', { name: 'Orders' });
+    await expect(list).toBeVisible();
+
+    await page.addStyleTag({ content: 'html { font-size: 200% }' });
+
+    await expectNoSidewaysScroll(list);
+  });
+});
+
+test.describe('layout invariants: sidebar', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/dashboard');
+    test.skip(!(await sidebar(page).isVisible()), 'the sidebar shows only from lg up');
+  });
+
+  test('gets compact without moving an icon, and gives its room to the page', async ({ page }) => {
+    const measure = async () => {
+      const { x, width } = (await screen(page).boundingBox())!;
+      const icons = await sidebar(page)
+        .locator(
+          '[data-slot="sidebar-header"] img, nav a > svg:first-child, [data-slot="sidebar-footer"] button > svg',
+        )
+        .evaluateAll((all) => all.map((icon) => icon.getBoundingClientRect().toJSON()));
+      const panel = (await sidebar(page).locator('[data-slot="sidebar-inner"]').boundingBox())!;
+      const button = (await sidebarToggle(page).boundingBox())!;
+      return { x, end: x + width, icons, edge: panel.x + panel.width, button };
+    };
+    const wide = await measure();
+    expect(wide.icons.length, 'icons there are to compare').toBeGreaterThan(5);
+
+    await makeCompact(page);
+    await settle(page.locator('[data-slot="sidebar-wrapper"]'));
+
+    const compact = await measure();
+    expect(compact.icons, 'the logo and every icon are where they were').toEqual(wide.icons);
+    await expect(sidebar(page).getByRole('link', { name: /Turborepo Starter/ })).toBeVisible();
+    expect(wide.button.x + wide.button.width, 'its button was inside').toBeLessThan(wide.edge);
+    expect(compact.button.x, 'and is beside it now').toBeGreaterThan(compact.edge);
+    expect(compact.end, 'the right edge of the page').toBe(wide.end);
+    expect(compact.x, 'the left edge of the page').toBeLessThan(80);
+    await expectNoHorizontalOverflow(page);
+    await expectNoOverlap(sidebar(page), page.getByRole('heading', { level: 1 }), {
+      label: 'Compact sidebar vs page heading',
+    });
+  });
+
+  test('has a line in place of each heading while it is compact', async ({ page }) => {
+    const nav = sidebar(page).getByRole('navigation');
+    const groups = await nav.getByRole('list').count();
+    // Seen or not, since a line in a heading that fades would be there all the same.
+    const count = (selector: string) =>
+      nav
+        .locator(selector)
+        .evaluateAll(
+          (all) =>
+            all.filter(
+              (el) =>
+                el.getBoundingClientRect().width > 0 &&
+                el.checkVisibility({ opacityProperty: true }),
+            ).length,
+        );
+    const look = async () => ({
+      headings: await count('[data-slot="sidebar-group-label"] > span'),
+      lines: await count('[data-slot="sidebar-separator"]'),
+    });
+    expect(await look()).toEqual({ headings: groups, lines: 0 });
+
+    await makeCompact(page);
+    await settle(page.locator('[data-slot="sidebar-wrapper"]'));
+    expect(await look()).toEqual({ headings: 0, lines: groups });
+
+    await sidebarToggle(page).click();
+    await settle(page.locator('[data-slot="sidebar-wrapper"]'));
+    expect(await look()).toEqual({ headings: groups, lines: 0 });
+  });
+
+  test('cuts a long name of the app off before its button', async ({ page }) => {
+    const brand = sidebar(page).locator('[data-slot="sidebar-header"] a');
+
+    await brand.locator('p').evaluate((name) => {
+      name.textContent = 'A name that is longer than the sidebar is wide';
+    });
+
+    await expectNoOverlap(brand, sidebarToggle(page), { label: 'Name of the app vs button' });
+  });
+
+  test('puts its button into the margin of a page, clear of what scrolls by', async ({ page }) => {
+    // As narrow as a screen with a sidebar gets.
+    await page.setViewportSize({ width: 1024, height: 720 });
+    await makeCompact(page);
+
+    for (const { path, heading } of dashboardRoutes) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+      const button = (await sidebarToggle(page).boundingBox())!;
+      const left = await page
+        .getByRole('main')
+        .locator('a, button, input, textarea, h1, h2, p')
+        .evaluateAll((all) =>
+          Math.min(
+            ...all
+              .map((el) => el.getBoundingClientRect())
+              .filter(({ width }) => width > 0)
+              .map((box) => box.left),
+          ),
+        );
+      expect(left, path).toBeGreaterThanOrEqual(button.x + button.width);
+    }
+  });
+
+  test('leaves no room for the bars it replaces', async ({ page }) => {
+    const column = (await screen(page).locator(':scope > *').boundingBox())!;
+    const height = await screen(page).evaluate((el) => el.scrollHeight);
+    expect(column.y, 'the page begins at the top of the window').toBe(0);
+    expect(height, 'nothing comes after its content').toBe(Math.round(column.height));
+  });
+
+  for (const form of ['wide', 'compact']) {
+    test(`scrolls to its last item on a screen too low for it (${form})`, async ({ page }) => {
+      if (form === 'compact') await makeCompact(page);
+      await page.setViewportSize({ width: 1280, height: 320 });
+      const last = sidebar(page).getByRole('navigation').getByRole('link').last();
+      const canBePressed = () =>
+        last.evaluate((el) => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+        });
+      expect(await canBePressed(), 'the list must overflow for this to check anything').toBe(false);
+
+      // By the wheel, since a script also scrolls what a person cannot.
+      await sidebar(page).getByRole('navigation').hover();
+      await page.mouse.wheel(0, 1_000);
+
+      await expect.poll(canBePressed, 'the last item').toBe(true);
+      const theme = sidebar(page).getByRole('button', { name: 'Light theme, switch to dark' });
+      await expect(theme, 'its foot').toBeInViewport({ ratio: 1 });
+    });
+  }
 });
