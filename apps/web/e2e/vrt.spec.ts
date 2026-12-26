@@ -18,6 +18,11 @@ import { hasVrtBaselines, isVrtPlatform, isVrtUpdate, vrt } from '@workspace/pla
 const shots: ReadonlyArray<{
   path: string;
   slug: string;
+  /**
+   * For a page that moves unless the reader prefers reduced motion: a moving
+   * canvas never yields two equal captures.
+   */
+  reducedMotion?: 'reduce';
   ready: (page: Page) => Promise<void>;
 }> = [
   {
@@ -62,6 +67,15 @@ const shots: ReadonlyArray<{
       await page.mouse.move(0, 0);
     },
   },
+  {
+    path: '/showcase/three',
+    slug: 'three',
+    reducedMotion: 'reduce',
+    ready: async (page) => {
+      // The first frame waits for shaders to compile in software on a CI runner.
+      await expect(page.locator('[data-drawn]')).toBeVisible({ timeout: 15_000 });
+    },
+  },
 ];
 
 test.describe('visual regression', () => {
@@ -72,9 +86,9 @@ test.describe('visual regression', () => {
   );
 
   for (const colorScheme of ['light', 'dark'] as const) {
-    for (const { path, slug, ready } of shots) {
+    for (const { path, slug, reducedMotion, ready } of shots) {
       test(`${slug} (${colorScheme})`, async ({ page }) => {
-        await page.emulateMedia({ colorScheme });
+        await page.emulateMedia({ colorScheme, reducedMotion });
         await page.goto(path);
         await ready(page);
         await vrt(page, `${slug}-${colorScheme}.png`);

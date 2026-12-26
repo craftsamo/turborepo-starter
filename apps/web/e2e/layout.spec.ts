@@ -19,6 +19,7 @@ const routes = [
   { path: '/', heading: 'Build from a stronger starting point.' },
   { path: '/showcase', heading: 'Built to be touched.' },
   { path: '/showcase/streaming', heading: 'Watch the server arrive in stages.' },
+  { path: '/showcase/three', heading: 'See the workspace in depth.' },
 ] as const;
 
 const toolbar = (page: Page) => page.locator('[data-slot="toolbar"]');
