@@ -1,7 +1,27 @@
-import { createWalletClient, custom, getAddress, type Address, type EIP1193Provider } from 'viem';
+import {
+  createWalletClient,
+  custom,
+  getAddress,
+  withTimeout,
+  type Address,
+  type EIP1193Provider,
+} from 'viem';
 
 /** EIP-1193 code of a request the user declined. */
 const USER_REJECTED_REQUEST = 4001;
+
+/** How long a wallet gets to answer a read, in milliseconds. */
+const READ_TIMEOUT_MS = 10_000;
+
+/**
+ * Runs a read, which never prompts the person, and rejects when the wallet leaves it open: after an
+ * extension was reloaded or an app suspended, a request may never settle.
+ */
+export const readWallet = <T>(read: () => Promise<T>): Promise<T> =>
+  withTimeout(read, {
+    timeout: READ_TIMEOUT_MS,
+    errorInstance: new Error('The wallet did not answer.'),
+  });
 
 /** Asks the wallet for its accounts, prompting the user; the first, checksummed. */
 export async function requestAccount(provider: EIP1193Provider): Promise<Address | undefined> {
