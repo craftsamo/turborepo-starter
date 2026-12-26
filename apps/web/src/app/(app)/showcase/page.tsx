@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowDown, ArrowRight, Blocks, Layers3, Zap } from 'lucide-react';
 import { Button } from '@workspace/ui/components/button';
 import { Container, Heading, HStack, Screen, Section, Text, VStack } from '@/components';
-import { StateFeedbackDemo, ThemeLayoutDemo } from './_components';
+import { StateFeedbackDemo, ThemeLayoutDemo, WalletSection } from './_components';
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -111,6 +111,8 @@ export default async function ShowcasePage() {
           </VStack>
         </Container>
       </Section>
+
+      <WalletSection />
     </Screen>
   );
 }
