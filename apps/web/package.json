@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "analyze-bundle": "ANALYZE=true next build",
-    "start": "next start",
+    "start": "node -e \"fs.rmSync('.next/server/route-cache', { recursive: true, force: true })\" && next start",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write \"src/**/*.{ts,tsx,md,css,json}\"",
