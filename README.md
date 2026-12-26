@@ -21,6 +21,8 @@ configurations.
 - **TypeScript**: Native TypeScript 7 type checking with a TypeScript 6 API
   compatibility layer for ecosystem tooling
 - **Next.js Integration**: Ready-to-use web app with App Router
+- **EVM Wallets**: Injected wallets, chain reads on the server and contract
+  calls, front end only; see [EVM Wallets and Contracts](docs/evm.md)
 - **Component Library**: Shared UI components built with Shadcn/ui and Tailwind
   CSS
 - **Code Quality**: ESLint, Prettier, and Husky for consistent code standards
@@ -43,6 +45,7 @@ configurations.
 - **Framework**: [Next.js 16](https://nextjs.org) (App Router) + [React 19](https://react.dev)
 - **UI Library**: React with Shadcn/ui components
 - **State**: Redux Toolkit + react-redux
+- **EVM**: [viem](https://viem.sh)
 - **Theming**: next-themes
 - **Toasts**: sonner (via `@workspace/ui`)
 - **Styling**: Tailwind CSS and PostCSS
@@ -65,6 +68,7 @@ turborepo-starter/
 │   ├── ui/                # Shared UI components (Shadcn/ui)
 │   └── vitest/            # Shared Vitest configuration
 ├── docs/
+│   ├── evm.md             # EVM wallets, chain reads and contract calls
 │   ├── github-actions/    # GitHub Actions workflow documentation
 │   └── instructions/      # GitHub-workflow guidelines for AI agents (GENERAL/ISSUE/TASK/REVIEW)
 ├── .opencode/             # opencode skills and agent config
