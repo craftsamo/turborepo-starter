@@ -19,6 +19,11 @@ describe('ShowcasePage', () => {
       'href',
       '/showcase/streaming',
     );
+    expect(screen.getByRole('heading', { name: 'The same system in 3D.' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /open 3d workspace/i })).toHaveAttribute(
+      'href',
+      '/showcase/three',
+    );
   });
 
   it('updates the shared counter from the playground', async () => {
