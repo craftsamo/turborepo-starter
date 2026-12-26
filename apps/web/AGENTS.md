@@ -164,9 +164,9 @@ src/
   `locale-spa-switch` skill — do not hand-roll it.
 - **Route-local colocation**: keep route-specific pieces in `_components/`
   (Next.js private folder — the underscore excludes it from routing) next to the
-  route that uses them: `app/(app)/_components/` for the main group,
-  `app/<route>/_components/` for nested routes. Export them through an
-  `index.ts` barrel. Promote to `@workspace/ui` only when a second consumer
+  route that uses them: `app/[locale]/(app)/_components/` for the main group,
+  `app/[locale]/(app)/<route>/_components/` for nested routes. Export them through
+  an `index.ts` barrel. Promote to `@workspace/ui` only when a second consumer
   appears.
 - **Component folders**: a component with parts becomes a folder with a named
   entry (`index.tsx`) plus its sibling parts, or a barrel (`index.ts`) grouping
@@ -208,11 +208,14 @@ Run tests with:
 Test utilities:
 
 - `src/tests/testUtils.tsx` exports `customRender` (re-exported as `render`)
-  that wraps components in `RouterContext` + `ReduxToolProvider` +
-  `ThemeProvider`. Use it instead of raw `@testing-library/react` `render`.
+  that wraps components in `RouterContext` + `NextIntlClientProvider` (English,
+  or `{ locale: 'ja' }`) + `ReduxToolProvider` + `ThemeProvider`. Use it instead
+  of raw `@testing-library/react` `render`.
 - `src/tests/vitest.setup.js` mocks `matchMedia`, `IntersectionObserver`,
-  `ResizeObserver`, `scrollBy`, `next/router` and the logo image. Add global
-  mocks here.
+  `ResizeObserver`, `scrollBy`, `next/router`, `next-intl/server`,
+  `@/i18n/navigation` and the logo image. Add global mocks here. A test about
+  where links and presses lead unmocks `@/i18n/navigation` and mocks
+  `next/navigation` instead, as those in `components/Navigation/` do.
 - Server components are async — `await` the component before rendering:
   `render(await RootPage())`, wrapped in `act`/`waitFor` as needed.
 - Local Playwright runs own `WEB_E2E_PORT` (3100 by default) and never reuse an

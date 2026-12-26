@@ -26,7 +26,7 @@ currently use Server Actions — its state is client-side Redux Toolkit, and
 needs to submit data to the server (e.g. settings save, logout) with
 progressive, toast-based feedback.
 
-The Sonner toaster is already mounted in `app/layout.tsx` via `<Toaster />`
+The Sonner toaster is already mounted in `app/[locale]/layout.tsx` via `<Toaster />`
 (`@workspace/ui/components/sonner`), so no new provider is needed.
 
 This recipe is adapted from a production Next 16 + React 19 codebase. The
