@@ -4,6 +4,5 @@ module.exports = {
   bracketSpacing: true,
   jsxSingleQuote: true,
   semi: true,
-  insertFinalNewline: true,
   printWidth: 100,
 };
