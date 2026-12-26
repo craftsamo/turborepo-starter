@@ -201,6 +201,7 @@ list.
 | `nps lint`                 | Lint all apps and packages                  |
 | `nps lint.web`             | Lint only the web app                       |
 | `nps format`               | Format all apps and packages                |
+| `nps format.check`         | Check the formatting without changing files |
 | `nps typecheck`            | Type-check all apps and packages            |
 | `nps test`                 | Run repository and workspace unit tests     |
 | `nps test.web.unit`        | Run web unit/component tests                |

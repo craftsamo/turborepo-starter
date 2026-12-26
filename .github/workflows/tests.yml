@@ -159,6 +159,8 @@ jobs:
           pnpm exec tsc --version
           pnpm exec tsc6 --version
           node -e "console.log('Compiler API ' + require('typescript').version)"
+      - name: Check formatting
+        run: npx nps format.check
       - name: Lint
         run: npx nps lint
       - name: Typecheck

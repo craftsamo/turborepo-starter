@@ -68,7 +68,8 @@ full options.
 - **Build**: `nps build` (all), `nps build.web` (web app), `nps build.packages`
 - **Lint**: `nps lint` (all), `nps lint.web`, `nps lint.packages` (or
   `nps lint.packages.ui`)
-- **Format**: `nps format` (all), `nps format.web`, `nps format.packages`
+- **Format**: `nps format` (all), `nps format.web`, `nps format.packages`,
+  `nps format.check` (all, changes nothing; CI runs it)
 - **Typecheck**: `nps typecheck` (all), `nps typecheck.web`,
   `nps typecheck.packages` (or `nps typecheck.packages.ui`)
 - **Test**: `nps test` (parallel workspace unit/component),
