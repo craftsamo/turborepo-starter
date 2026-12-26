@@ -22,6 +22,14 @@ const nextConfig: NextConfig = {
   // agents to the installed Next.js docs itself.
   agentRules: false,
 
+  // Shader files import as strings; typed in `src/types/glsl.d.ts`, and
+  // `vitest.config.ts` does the same for tests.
+  turbopack: {
+    rules: {
+      '*.glsl': { type: 'text' },
+    },
+  },
+
   ...(standaloneOutput && {
     output: 'standalone',
     // Trace from the monorepo root so workspace packages are included.
