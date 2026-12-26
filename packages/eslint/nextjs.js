@@ -53,6 +53,8 @@ export const nextJsConfig = [
       ".next/**",
       "out/**",
       "build/**",
+      "playwright-report/**",
+      "playwright-live-report/**",
       "next-env.d.ts",
       "next.config.ts",
       "**/testUtils.tsx",
