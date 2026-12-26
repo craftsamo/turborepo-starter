@@ -1,16 +1,26 @@
 import '@testing-library/dom';
-import { act, render, screen, userEvent } from '../../../testUtils';
+import { cookies } from 'next/headers';
+import { toast } from '@workspace/ui/components/sonner';
+import { act, fireEvent, render, screen, userEvent } from '../../../testUtils';
+import { changeOrderStatus } from '../../../../app/dashboard/orders/actions';
 import OrdersPage from '../../../../app/dashboard/orders/page';
-import { countOrders, findOrders } from '../../../../server/orders';
+import { CHANGES_COOKIE } from '../../../../server/changes';
+import { countOrders, findOrders, getOrder } from '../../../../server/orders';
 
 let params: Record<string, string> = {};
 const push = vi.fn();
 const replace = vi.fn();
 vi.mock('next/navigation', () => ({
+  unstable_rethrow: vi.fn(),
   usePathname: () => '/dashboard/orders',
   useRouter: () => ({ push, replace }),
   useSearchParams: () => new URLSearchParams(params),
 }));
+// The real one, which a test can make fail.
+vi.mock('../../../../app/dashboard/orders/actions', async (importActual) => {
+  const actual = await importActual<typeof import('../../../../app/dashboard/orders/actions')>();
+  return { changeOrderStatus: vi.fn(actual.changeOrderStatus) };
+});
 
 const renderPage = async (searchParams: Record<string, string> = {}) => {
   params = searchParams;
@@ -27,9 +37,10 @@ const renderPage = async (searchParams: Record<string, string> = {}) => {
 const heading = (level: number) => screen.getAllByRole('heading', { level })[0];
 const chosenRow = () => document.querySelector('a[id^="order-"][aria-current="true"]');
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.clearAllMocks();
   Element.prototype.scrollIntoView = vi.fn();
+  (await cookies()).delete(CHANGES_COOKIE);
 });
 
 describe('the list of orders', () => {
@@ -104,5 +115,38 @@ describe('an order', () => {
     await renderPage({ order: '9' });
 
     expect(screen.getByText('There is no order 9.')).toBeInTheDocument();
+  });
+
+  it('is shipped, and stays open when that takes it out of the list', async () => {
+    const [first] = await findOrders({ status: 'to-ship', limit: 1 });
+    await renderPage({ status: 'to-ship' });
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Mark as shipped' })));
+
+    expect((await getOrder(first!.id))?.status).toBe('shipped');
+    expect(replace).toHaveBeenCalledWith(`/dashboard/orders?status=to-ship&order=${first!.id}`, {
+      scroll: false,
+    });
+  });
+
+  it('is as it was when it could not be shipped', async () => {
+    const toastSpy = vi.spyOn(toast, 'error').mockReturnValue('not-shipped');
+    vi.mocked(changeOrderStatus).mockRejectedValueOnce(new Error('offline'));
+    await renderPage({ order: '2384' });
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Mark as shipped' })));
+
+    expect(toastSpy).toHaveBeenCalledWith('The order could not be changed. Try again.');
+    expect(screen.getByRole('button', { name: 'Mark as shipped' })).toBeInTheDocument();
+  });
+
+  it('cannot be shipped once it was refunded, whoever asks for it', async () => {
+    const [refunded] = await findOrders({ status: 'refunded', limit: 1 });
+    await renderPage({ order: String(refunded!.id) });
+
+    expect(screen.queryByRole('button', { name: /ship/i })).not.toBeInTheDocument();
+    await expect(changeOrderStatus(refunded!.id, 'shipped')).rejects.toThrow();
+    await expect(changeOrderStatus(2384, 'refunded')).rejects.toThrow();
+    await expect(changeOrderStatus(9, 'shipped')).rejects.toThrow();
   });
 });
