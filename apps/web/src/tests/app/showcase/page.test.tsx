@@ -19,6 +19,10 @@ describe('ShowcasePage', () => {
       'href',
       '/showcase/streaming',
     );
+    expect(screen.getByRole('link', { name: /open the dashboard/i })).toHaveAttribute(
+      'href',
+      '/dashboard',
+    );
   });
 
   it('updates the shared counter from the playground', async () => {
