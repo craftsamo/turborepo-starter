@@ -5,19 +5,36 @@ import { SlidersHorizontal, X } from 'lucide-react';
 import { cn } from '@workspace/ui/lib/utils';
 import { RoundButton } from './RoundButton';
 import { navigationSurfaceVariants, timing } from './styles';
-import type { NavigationSurface, NavTool } from './types';
+import type { BottomNavProps, NavigationSurface, NavTool } from './types';
 import type { Disclosure } from './useDisclosure';
 
-const ToolButton = ({
-  tool: { label, icon, onPress },
-  ...props
-}: { tool: NavTool } & ComponentProps<typeof RoundButton>) => (
-  <RoundButton aria-label={label} onClick={onPress} {...props}>
-    {icon}
-  </RoundButton>
-);
+type ToolLook = Required<Pick<BottomNavProps, 'icons' | 'toolLabels'>>;
 
-interface BottomToolsProps {
+const hasText = ({ icons, toolLabels }: ToolLook) => icons === 'hidden' || toolLabels === 'visible';
+
+/** A tool: round with only its icon, else a pill. */
+const ToolButton = ({
+  tool: { label, icon, text, onPress },
+  icons,
+  toolLabels,
+  className,
+  ...props
+}: { tool: NavTool } & ToolLook & ComponentProps<typeof RoundButton>) => {
+  const showsText = hasText({ icons, toolLabels });
+  return (
+    <RoundButton
+      aria-label={label}
+      onClick={onPress}
+      className={cn(showsText && 'px-4', className)}
+      {...props}
+    >
+      {icons === 'visible' && icon}
+      {showsText && text}
+    </RoundButton>
+  );
+};
+
+interface BottomToolsProps extends ToolLook {
   tools: NavTool[];
   /** What opens the tools when there are several. */
   toolbox: Disclosure;
@@ -31,7 +48,14 @@ interface BottomToolsProps {
  * The tools of the navigation. A single one is there itself; from two on they
  * are stowed behind one button and come out above it, the nearest first.
  */
-export const BottomTools = ({ tools, toolbox, surface, docked }: BottomToolsProps) => {
+export const BottomTools = ({
+  tools,
+  toolbox,
+  surface,
+  docked,
+  icons,
+  toolLabels,
+}: BottomToolsProps) => {
   const own = navigationSurfaceVariants({ variant: 'floating', surface });
   const button = cn(own, docked && 'max-sm:hidden');
   const [single] = tools;
@@ -39,8 +63,8 @@ export const BottomTools = ({ tools, toolbox, surface, docked }: BottomToolsProp
 
   if (tools.length === 1) {
     return (
-      <div data-slot='nav-tools'>
-        <ToolButton tool={single} surface={button} />
+      <div data-slot='nav-tools' data-wide={hasText({ icons, toolLabels }) || undefined}>
+        <ToolButton tool={single} icons={icons} toolLabels={toolLabels} surface={button} />
       </div>
     );
   }
@@ -76,6 +100,8 @@ export const BottomTools = ({ tools, toolbox, surface, docked }: BottomToolsProp
           <ToolButton
             key={tool.label}
             tool={tool}
+            icons={icons}
+            toolLabels={toolLabels}
             surface={own}
             style={{ ['--nth' as string]: tools.length - 1 - index }}
             // It only grows and does not fade: a fading element would take the

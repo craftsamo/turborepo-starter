@@ -11,5 +11,5 @@ import type { NavTool } from './types';
 export const useNavTools = (): NavTool[] => {
   const { toggle } = useThemeToggle();
 
-  return [{ label: 'Toggle color theme', icon: <ThemeIcons />, onPress: toggle }];
+  return [{ label: 'Toggle color theme', icon: <ThemeIcons />, text: 'Theme', onPress: toggle }];
 };

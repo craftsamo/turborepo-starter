@@ -107,12 +107,29 @@ describe('BottomNav hide on scroll', () => {
     });
   });
 
-  it('never hides the docked bar', async () => {
+  it.each<[string, Partial<BottomNavProps>]>([
+    ['when docked', { variant: 'docked' }],
+    ['when told not to', { variant: 'floating', hideOnScroll: false }],
+  ])('never hides the bar %s', async (_, props) => {
     await withScreen(async (scrollTo) => {
-      await renderBar({ variant: 'docked' });
+      await renderBar(props);
 
       scrollTo(1000);
       expect(getBar()).not.toHaveAttribute('data-hidden');
+    });
+  });
+
+  it('leaves the tools in the corner alone unless asked to hide them', async () => {
+    await withScreen(async (scrollTo) => {
+      const { unmount } = await renderBar({ variant: 'floating', toolsHideOnScroll: true });
+      scrollTo(1000);
+      expect(getBar()).toHaveAttribute('data-tools-hidden', 'true');
+
+      unmount();
+      await renderBar({ variant: 'floating' });
+      scrollTo(400);
+      scrollTo(1000);
+      expect(getBar()).not.toHaveAttribute('data-tools-hidden');
     });
   });
 
@@ -148,18 +165,18 @@ describe('BottomNav tabs', () => {
     },
   );
 
-  it.each(['docked', 'floating'] as const)(
-    'keeps its names without labels (%s)',
-    async (variant) => {
-      await renderBar({ variant, labels: 'hidden' });
+  it.each<[string, Partial<BottomNavProps>]>([
+    ['labels', { labels: 'hidden' }],
+    ['icons', { icons: 'hidden' }],
+  ])('keeps its names without %s', async (_, props) => {
+    await renderBar({ variant: 'floating', ...props });
 
-      for (const name of ['Home', 'Showcase', 'GitHub']) {
-        expect(within(getTabs()).getByRole('link', { name })).toBeInTheDocument();
-      }
-      // Whether the bar is low then is a question for the layout spec.
-      expect(getBar()).toHaveAttribute('data-labels', 'hidden');
-    },
-  );
+    for (const name of ['Home', 'Showcase', 'GitHub']) {
+      expect(within(getTabs()).getByRole('link', { name })).toBeInTheDocument();
+    }
+    // Whether the bar is low then is a question for the layout spec.
+    expect(getBar()).toHaveAttribute('data-compact');
+  });
 
   it('leads to the page through the router', async () => {
     const { user } = await renderBar();
@@ -282,7 +299,8 @@ describe('BottomNav menu header', () => {
 describe('BottomNav tools', () => {
   const language = (onPress = vi.fn()): NavTool => ({
     label: 'Switch to Japanese',
-    icon: <svg />,
+    icon: <svg data-testid='language-icon' />,
+    text: '日本語',
     onPress,
   });
 
@@ -320,5 +338,29 @@ describe('BottomNav tools', () => {
     else await user.click(screen.getByRole('button', { name: 'On the page' }));
 
     expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it.each<[string, Partial<BottomNavProps>, boolean, boolean]>([
+    ['its icon', {}, true, false],
+    ['its icon and text', { toolLabels: 'visible' }, true, true],
+    ['its text', { icons: 'hidden' }, false, true],
+  ])('shows %s, under the same name', async (_, props, icon, text) => {
+    change = (tools) => [language(), ...tools];
+    await renderBar(props);
+
+    const tool = screen.getByRole('button', { name: 'Switch to Japanese' });
+    expect(within(tool).queryByTestId('language-icon') !== null).toBe(icon);
+    expect(within(tool).queryByText('日本語') !== null).toBe(text);
+  });
+
+  it('says when a single one is wider than an icon', async () => {
+    const getTools = () => document.querySelector('[data-slot="nav-tools"]');
+    const { unmount } = await renderBar();
+    expect(getTools()).not.toHaveAttribute('data-wide');
+
+    unmount();
+    await renderBar({ toolLabels: 'visible' });
+    // How much room the page leaves for the corner then is told by this.
+    expect(getTools()).toHaveAttribute('data-wide');
   });
 });

@@ -82,6 +82,10 @@ export const BottomNav = ({
   variant = 'docked',
   surface = 'solid',
   labels = 'visible',
+  icons = 'visible',
+  toolLabels = 'hidden',
+  hideOnScroll = true,
+  toolsHideOnScroll = false,
 }: BottomNavProps) => {
   const { path, goTo } = useActivePath();
   const tools = useNavTools();
@@ -97,8 +101,9 @@ export const BottomNav = ({
 
   const docked = variant === 'docked';
   const slidAway = hidden && !menu.open && !toolbox.open;
-  /** Whether a tab is only its icon. */
-  const compact = labels === 'hidden';
+  /** Whether a tab is only its icon or only its label, and not one over the other. */
+  const compact = labels === 'hidden' || icons === 'hidden';
+  const onlyIcons = icons === 'visible' && labels === 'hidden';
   /** The tabs and the tools go before the menu comes, so the two are never read at once. */
   const givesWay =
     'transition-opacity delay-75 duration-200 group-data-open/bar:opacity-0 group-data-open/bar:delay-0 group-data-open/bar:duration-100';
@@ -109,15 +114,17 @@ export const BottomNav = ({
       <div
         data-slot='bottom-bar'
         data-variant={variant}
-        data-labels={labels}
+        data-compact={compact || undefined}
         data-bare={!hasButtons || undefined}
         data-open={menu.open || undefined}
-        data-hidden={(!docked && slidAway) || undefined}
+        data-hidden={(!docked && hideOnScroll && slidAway) || undefined}
+        data-tools-hidden={(toolsHideOnScroll && slidAway) || undefined}
         onFocus={show}
         className={cn(
           barVariants({ variant, compact }),
           timing,
           'max-sm:data-hidden:not-focus-within:translate-y-[calc(100%+1rem+env(safe-area-inset-bottom))]',
+          'sm:data-tools-hidden:not-focus-within:translate-y-[calc(100%+1rem+env(safe-area-inset-bottom))]',
         )}
       >
         <nav
@@ -138,10 +145,13 @@ export const BottomNav = ({
                   onNavigate={goTo(tab.href)}
                   aria-current={tab === currentTab ? 'page' : undefined}
                   {...(tab.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                  className={tabVariants({ variant, compact, current: tab === currentTab })}
+                  className={cn(
+                    tabVariants({ variant, compact, current: tab === currentTab }),
+                    icons === 'hidden' && 'text-sm',
+                  )}
                 >
-                  {tab.icon}
-                  <span className={compact ? 'sr-only' : 'max-w-full truncate'}>{tab.label}</span>
+                  {icons === 'visible' && tab.icon}
+                  <span className={onlyIcons ? 'sr-only' : 'max-w-full truncate'}>{tab.label}</span>
                 </Link>
               </li>
             ))}
@@ -151,7 +161,14 @@ export const BottomNav = ({
         {hasButtons && (
           <div className={cn('relative z-10 flex', docked ? 'items-center max-sm:pr-1' : 'gap-2')}>
             <div inert={menu.open} className={givesWay}>
-              <BottomTools tools={tools} toolbox={toolbox} surface={surface} docked={docked} />
+              <BottomTools
+                tools={tools}
+                toolbox={toolbox}
+                surface={surface}
+                docked={docked}
+                icons={icons}
+                toolLabels={toolLabels}
+              />
             </div>
             {hasMenu && (
               <MenuButton
@@ -169,6 +186,7 @@ export const BottomNav = ({
           <NavList
             items={items}
             current={current}
+            icons={icons}
             onNavigate={(href) => (event) => {
               menu.close();
               goTo(href)(event);

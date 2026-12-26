@@ -48,8 +48,11 @@ describe('Toolbar', () => {
     expect(names(nav)).toEqual(many.slice(1).map(({ label }) => label));
   });
 
-  it('keeps the names of its tabs without labels', async () => {
-    const { nav } = await renderToolbar({ labels: 'hidden' });
+  it.each<[string, Partial<ToolbarProps>]>([
+    ['labels', { labels: 'hidden' }],
+    ['icons', { icons: 'hidden' }],
+  ])('keeps the names of its tabs without %s', async (_, props) => {
+    const { nav } = await renderToolbar(props);
 
     expect(within(nav).getByRole('link', { name: 'Streaming' })).toBeInTheDocument();
   });

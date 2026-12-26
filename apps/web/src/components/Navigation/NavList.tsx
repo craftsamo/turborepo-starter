@@ -3,18 +3,19 @@ import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { cn } from '@workspace/ui/lib/utils';
 import { currentFill, currentText, restingText } from './styles';
-import type { NavItem } from './types';
+import type { NavigationIcons, NavItem } from './types';
 
 interface NavListProps {
   items: NavItem[];
   current?: NavItem;
+  icons: NavigationIcons;
   /** Makes the `onNavigate` of the link to `href`. */
   onNavigate: (href: string) => ComponentProps<typeof Link>['onNavigate'];
   className?: string;
 }
 
 /** Items of the navigation in rows, the current one on an inset pill like a tab. */
-export const NavList = ({ items, current, onNavigate, className }: NavListProps) => (
+export const NavList = ({ items, current, icons, onNavigate, className }: NavListProps) => (
   <nav aria-label='Menu' className={className}>
     <ul className='flex flex-col gap-0.5'>
       {items.map((item) => (
@@ -31,7 +32,7 @@ export const NavList = ({ items, current, onNavigate, className }: NavListProps)
                 : [restingText, 'hover:bg-foreground/[0.04]'],
             )}
           >
-            {item.icon}
+            {icons === 'visible' && item.icon}
             <span className='min-w-0 flex-1 truncate'>{item.label}</span>
             {item.external && <ArrowUpRight aria-hidden='true' className='text-muted-foreground' />}
           </Link>

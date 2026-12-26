@@ -10,6 +10,7 @@ const look: Omit<NavigationProps, 'items'> = {
   variant: 'floating',
   surface: 'glass',
   labels: 'visible',
+  icons: 'visible',
 };
 
 /**

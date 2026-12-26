@@ -54,12 +54,14 @@ export const Toolbar = ({
   variant = 'docked',
   surface = 'solid',
   labels = 'visible',
+  icons = 'visible',
   visibleTabs = 3,
+  hideOnScroll = true,
 }: ToolbarProps) => {
   const { path, goTo } = useActivePath();
   const { hidden, show } = useHideOnScroll(usePathname());
   const docked = variant === 'docked';
-  const onlyIcons = labels === 'hidden';
+  const onlyIcons = icons === 'visible' && labels === 'hidden';
 
   const tabs = items.filter((item) => item.href !== '/');
   const current = findCurrent(tabs, path);
@@ -73,11 +75,11 @@ export const Toolbar = ({
         {...(tab.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
         className={cn(
           'flex h-10 min-w-10 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&_svg]:size-4 [&_svg]:shrink-0',
-          onlyIcons ? 'px-0 [&_svg]:size-5' : 'pl-3.5',
+          icons === 'visible' && (onlyIcons ? 'px-0 [&_svg]:size-5' : 'pl-3.5'),
           tab === current ? pillTab : [restingText, 'hover:bg-foreground/[0.04]'],
         )}
       >
-        {tab.icon}
+        {icons === 'visible' && tab.icon}
         <span className={onlyIcons ? 'sr-only' : undefined}>{tab.label}</span>
       </Link>
     </div>
@@ -87,7 +89,7 @@ export const Toolbar = ({
     <header
       data-slot='toolbar'
       data-variant={variant}
-      data-hidden={(!docked && hidden) || undefined}
+      data-hidden={(!docked && hideOnScroll && hidden) || undefined}
       onFocus={show}
       className={cn(
         toolbarVariants({ variant }),

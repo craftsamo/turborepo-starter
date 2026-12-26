@@ -8,6 +8,9 @@ export type NavigationSurface = 'solid' | 'glass';
 /** Whether labels show; hidden ones stay as accessible names. */
 export type NavigationLabels = 'visible' | 'hidden';
 
+/** Whether icons show, or only words. */
+export type NavigationIcons = 'visible' | 'hidden';
+
 /** A place the navigation leads to. */
 export interface NavItem {
   /**
@@ -35,6 +38,8 @@ export interface NavTool {
   label: string;
   /** An icon element. Where it is shown decides its size. */
   icon: ReactNode;
+  /** A word for the tool, shown beside the icon or in place of it. */
+  text: ReactNode;
   onPress: () => void;
 }
 
@@ -48,8 +53,16 @@ export interface NavigationVariantProps {
 /** What both bars take. Give them the same, or each its own. */
 export interface NavigationProps extends NavigationVariantProps {
   items: NavItem[];
-  /** Labels of the tabs (defaults to `visible`). */
+  /** Labels of the tabs (defaults to `visible`). Without icons they always show. */
   labels?: NavigationLabels;
+  /** Icons of the tabs, the menu and the tools (defaults to `visible`). */
+  icons?: NavigationIcons;
+  /**
+   * Whether a floating bar slides away while the page scrolls down (defaults to
+   * `true`). It returns on scroll up, near either end of the page and when focus
+   * enters it.
+   */
+  hideOnScroll?: boolean;
 }
 
 export interface BottomNavProps extends NavigationProps {
@@ -58,6 +71,16 @@ export interface BottomNavProps extends NavigationProps {
    * has its button even when every item has a tab.
    */
   menuHeader?: ReactNode;
+  /**
+   * Words beside the icons of the tools (defaults to `hidden`). Without icons
+   * they always show.
+   */
+  toolLabels?: NavigationLabels;
+  /**
+   * `hideOnScroll` for the tools from `sm` up, where they are alone in the corner
+   * (defaults to `false`). On a phone they go with the bar.
+   */
+  toolsHideOnScroll?: boolean;
 }
 
 export interface ToolbarProps extends NavigationProps {
