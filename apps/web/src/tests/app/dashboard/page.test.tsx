@@ -1,6 +1,9 @@
 import '@testing-library/dom';
+import { cookies } from 'next/headers';
 import { act, render, screen, userEvent, waitFor, within } from '../../testUtils';
 import OverviewPage from '../../../app/dashboard/page';
+import { CHANGES_COOKIE, writeChanges } from '../../../server/changes';
+import { findOrders } from '../../../server/orders';
 
 let params: Record<string, string> = {};
 vi.mock('next/navigation', () => ({
@@ -22,7 +25,8 @@ const renderPage = async (searchParams: Record<string, string> = {}) => {
 
 const heading = () => screen.getByRole('heading', { level: 1 });
 
-beforeEach(() => {
+beforeEach(async () => {
+  (await cookies()).delete(CHANGES_COOKIE);
   // Nothing has a size here, so the chart must not measure itself, or it draws nothing.
   vi.stubGlobal('ResizeObserver', undefined);
 });
@@ -74,5 +78,28 @@ describe('OverviewPage', () => {
         /^Jun 3Before\$[\d,]+This time\$[\d,]+$/,
       ),
     );
+  });
+
+  it('leads to the orders that have waited the longest', async () => {
+    await renderPage();
+
+    const section = screen.getByRole('region', { name: 'Ship these first' });
+    const orders = await findOrders({ status: 'to-ship', oldestFirst: true, limit: 5 });
+    expect(
+      within(within(section).getByRole('list'))
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(orders.map(({ id }) => `/dashboard/orders?order=${id}`));
+  });
+
+  it('says so when no order waits', async () => {
+    const waiting = await findOrders({ status: 'to-ship', limit: 100 });
+    await writeChanges({ statuses: waiting.map(({ id }) => [id, 'shipped']) });
+
+    await renderPage();
+
+    const section = within(screen.getByRole('region', { name: 'Ship these first' }));
+    expect(section.getByText('Nothing is waiting')).toBeInTheDocument();
+    expect(section.queryByRole('list')).not.toBeInTheDocument();
   });
 });
