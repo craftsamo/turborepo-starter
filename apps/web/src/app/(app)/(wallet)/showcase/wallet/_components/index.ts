@@ -1,0 +1,1 @@
+export { WalletDemo } from './WalletDemo';
