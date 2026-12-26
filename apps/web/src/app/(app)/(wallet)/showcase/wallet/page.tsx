@@ -3,12 +3,12 @@ import Link from 'next/link';
 import { ArrowLeft, Wallet } from 'lucide-react';
 import { Button } from '@workspace/ui/components/button';
 import { Container, Heading, HStack, Screen, Section, Text, VStack } from '@/components';
+import { appChain } from '@/config/chain';
 import { WalletDemo } from './_components';
 
 export const metadata: Metadata = {
   title: 'Wallet',
-  description:
-    'Connect an injected EVM wallet: a browser extension or the browser of a wallet app.',
+  description: `Connect an injected EVM wallet, read balances through the server and call a contract on ${appChain.name}.`,
 };
 
 export default async function WalletPage() {
@@ -29,8 +29,9 @@ export default async function WalletPage() {
                 </HStack>
                 <Heading>Bring your own wallet.</Heading>
                 <Text variant='lead' measure='prose'>
-                  The page finds the wallets in this browser and connects the one you pick. On a
-                  phone without one, it offers to reopen in a wallet app.
+                  The page finds the wallets in this browser and connects the one you pick. Once
+                  connected, it reads your balances through the server and sends a transaction on{' '}
+                  {appChain.name}.
                 </Text>
               </VStack>
 
