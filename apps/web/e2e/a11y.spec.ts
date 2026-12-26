@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoContrastViolations } from '@workspace/playwright';
+import { connectedWallet } from './connectedWallet';
 
 /**
  * Text contrast — axe's WCAG AA `color-contrast` rule (and only that rule),
@@ -10,6 +11,10 @@ import { expectNoContrastViolations } from '@workspace/playwright';
 
 const routes: ReadonlyArray<{
   path: string;
+  /** Names the state of a route listed more than once, so that test titles stay unique. */
+  state?: string;
+  /** Runs before the page is opened. */
+  setup?: (page: Page) => Promise<void>;
   ready: (page: Page) => Promise<void>;
 }> = [
   {
@@ -46,6 +51,11 @@ const routes: ReadonlyArray<{
       await expect(page.getByText('No wallet found')).toBeVisible();
     },
   },
+  {
+    path: '/showcase/wallet',
+    state: 'connected',
+    ...connectedWallet,
+  },
 ];
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -69,9 +79,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expectNoContrastViolations(page);
   });
 
-  for (const { path, ready } of routes) {
-    test(`${path} meets text contrast (${colorScheme})`, async ({ page }) => {
+  for (const { path, state, setup, ready } of routes) {
+    const name = state ? `${path} ${state}` : path;
+    test(`${name} meets text contrast (${colorScheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
+      await setup?.(page);
       await page.goto(path);
       await ready(page);
       // next-themes applies the class after hydration; axe must not read the
