@@ -18,6 +18,6 @@ export const Brand = ({
     )}
   >
     <Image className='size-5' src={Logo} alt='turborepo-starter-logo' />
-    <p className='text-base font-bold sm:text-sm'>Turborepo Starter</p>
+    <p className='truncate text-base font-bold sm:text-sm'>Turborepo Starter</p>
   </Link>
 );

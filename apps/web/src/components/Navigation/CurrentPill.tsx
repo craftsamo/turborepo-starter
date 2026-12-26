@@ -24,7 +24,7 @@ export const CurrentPill = ({ shown }: { shown: boolean }) => (
     data-slot='current-pill'
     aria-hidden='true'
     className={cn(
-      'absolute top-[anchor(top)] right-[anchor(right)] bottom-[anchor(bottom)] left-[anchor(left)] hidden rounded-full transition-[left,right] [position-anchor:--current-tab]',
+      'absolute top-[anchor(top)] right-[anchor(right)] bottom-[anchor(bottom)] left-[anchor(left)] hidden rounded-full transition-[top,right,bottom,left] [position-anchor:--current-tab]',
       currentFill,
       timing,
       shown && 'supports-[anchor-name:--a]:block',

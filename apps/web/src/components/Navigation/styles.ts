@@ -36,11 +36,29 @@ export const topNavClearance =
   'sm:has-[[data-slot=toolbar][data-variant=floating]]:[--top-nav-clearance:calc(4.5rem+env(safe-area-inset-top))]';
 
 /**
+ * Takes the room for the bars back, on the element it is applied to (the `<body>`),
+ * where a `SidebarShell` shows its sidebar instead of them. It names two attributes
+ * to weigh as much as the selectors it has to win over.
+ */
+export const sidebarClearance = [
+  'lg:has-[[data-slot=sidebar][data-variant]]:[--bottom-nav-clearance:0px]',
+  'lg:has-[[data-slot=sidebar][data-variant]]:[--top-nav-clearance:0px]',
+  'lg:has-[[data-slot=sidebar][data-variant]]:[--toast-clearance:0px]',
+].join(' ');
+
+/**
  * The timing of what grows or moves: quick to start, long to settle, like the
  * sheets of iOS.
  */
 export const timing =
   'duration-350 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none';
+
+/**
+ * Sets `--spring`, the timing of what pops out: it goes a fifth too far, swings back and
+ * settles. An older browser, without `linear()`, only goes too far.
+ */
+export const spring =
+  '[--spring:cubic-bezier(0.34,1.56,0.64,1)] supports-[transition-timing-function:linear(0,1)]:[--spring:linear(0,0.113,0.371,0.664,0.919,1.096,1.186,1.204,1.172,1.116,1.057,1.007,0.975,0.96,0.959,0.967,0.979,0.991,1,1.006,1.009,1.008,1.006,1.004,1)]';
 
 /** The fill under a current tab or row. */
 export const currentFill = 'bg-foreground/[0.07] dark:bg-primary/25';
