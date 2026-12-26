@@ -38,6 +38,16 @@ const routes: ReadonlyArray<{
       await expect(page.getByText('Secondary payload arrived')).toBeVisible();
     },
   },
+  {
+    path: '/showcase/three',
+    ready: async (page) => {
+      await expect(
+        page.getByRole('heading', { name: 'See the workspace in depth.' }),
+      ).toBeVisible();
+      // The first frame waits for shaders to compile in software on a CI runner.
+      await expect(page.locator('[data-drawn]')).toBeVisible({ timeout: 15_000 });
+    },
+  },
 ];
 
 for (const colorScheme of ['light', 'dark'] as const) {
