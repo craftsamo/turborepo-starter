@@ -23,6 +23,9 @@ src/
     (app)/                  # main route group — owns page chrome (app shell)
       layout.tsx            # h-svh frame: Toolbar (logo; tabs sm+) + page-owned Screen + BottomNav (tabs + menu xs; tools)
       page.tsx              # home page — composes Screen + Section(s) + Footer
+    dashboard/              # beside the (app) group, with a frame of its own
+      layout.tsx            # SidebarShell; items.tsx says where it leads
+      page.tsx              # overview; the others: orders/ (list + order in two Screens), settings/
   components/               # app-wide shared components (server-safe primitives + chrome)
     index.ts                # barrel: Center, Container, Heading, Screen, Section, Stack, Text (server-safe only)
     Container.tsx           # page width + horizontal padding (single source)
@@ -32,9 +35,11 @@ src/
     Section.tsx             # semantic page section; follows parent Screen mode
     Center.tsx              # centering frame (axis + min: none/screen); asChild
     Stack.tsx               # flex stack primitive + VStack/HStack presets (gap/align/justify/wrap/collapse); asChild
-    Navigation/             # chrome: Toolbar + BottomNav; items.tsx (destinations), useNavTools.tsx (theme toggle etc.)
+    Navigation/             # chrome: Toolbar + BottomNav, SidebarShell (both + a sidebar); items.tsx (destinations), useNavTools.tsx (theme toggle etc.)
     Footer/                 # app footer (minimal, slim)
     Providers/              # client providers (ReduxTool, NextTheme) — 'use client'
+  lib/                      # helpers of the whole app (env.ts, logger.ts, groupBy.ts)
+  server/                   # server-only: who is signed in, and what the dashboard reads and changes
   store/
     index.ts                # configureStore + typed hooks (useAppDispatch/useAppSelector)
     slices/                 # createSlice reducers (default-exported)
@@ -51,6 +56,11 @@ src/
 - **Server Components by default.** Mark `'use client'` only for components
   that need browser APIs, hooks, context, or providers. See
   `components/Providers/*.tsx` for the pattern.
+- **Browser support**: what runs in the browser has to run in Chrome 111 and
+  Safari 16.4, the oldest that Next.js supports. Neither Next.js nor TypeScript
+  helps with what came later, and one call of it breaks every page it is on:
+  `Map.groupBy` (use `lib/groupBy.ts`), `URLSearchParams.size`,
+  `checkVisibility`.
 - Page/layout props come from `@workspace/types/web` (`PageProps`,
   `LayoutProps`). `params` and `searchParams` are `Promise<...>` — always
   `await` them in server components.
@@ -102,18 +112,21 @@ src/
   (a floating bottom bar below `sm`, the tools in the corner up to `xl`),
   `--top-nav-clearance` for its beginning (a floating top bar from `sm` up) and
   `--toast-clearance` for toasts, which come up in the corner of the tools.
-  Read them with `0px` as the fallback. `Screen` ends with a spacer of the first
-  (a snap stop in snap mode) unless its last child is the shared `Footer`
-  (`data-slot='footer'`), which pads its bottom by it instead, and in `flow`
-  mode begins with a spacer of the second; in `full` and `snap` mode the top
-  padding of a `Section` keeps its content clear. Never hard-code the size of a
-  bar elsewhere.
+  `sidebarClearance` takes all three back from `lg` up, where a `SidebarShell`
+  has its sidebar instead of the bars. Read them with `0px` as the fallback.
+  `Screen` ends with a spacer of the first (a snap stop in snap mode) unless its
+  last child is the shared `Footer` (`data-slot='footer'`), which pads its bottom
+  by it instead, and in `flow` mode begins with a spacer of the second; in `full`
+  and `snap` mode the top padding of a `Section` keeps its content clear. Never
+  hard-code the size of a bar elsewhere.
 - **Navigation content**: `Navigation/items.tsx` (`navItems`) says where the
-  navigation leads, and the `(app)` layout gives it to both bars; another route
-  group can give them items of its own. `Navigation/useNavTools.tsx` has the
-  buttons that lead nowhere: the theme toggle, and what a project adds, such as
-  a language switch. They are not destinations, so they stay outside the `<nav>`
-  landmarks.
+  navigation leads, and the `(app)` layout gives it to both bars; another layout
+  can give them items of its own, as that of `dashboard/` does. `group` puts an
+  item under a heading in the sidebar and in the menu of a phone, and `badge`
+  shows what waits there, such as a count, in every form.
+  `Navigation/useNavTools.tsx` has the buttons that lead nowhere: the theme
+  toggle, and what a project adds, such as a language switch. They are not
+  destinations, so they stay outside the `<nav>` landmarks.
 - **Navigation by viewport**: below `sm` the `BottomNav` is a bar like the iOS
   tab bar, with a tab for the items marked `primary` (at most four; the first
   four when none is marked), the tools and a menu button; the bar itself grows
@@ -142,6 +155,35 @@ src/
   (`CurrentPill`, tied to the tab by CSS anchor positioning; a browser without
   that shows it without sliding). The menu and the stowed tools are disclosures
   and no dialogs (`useDisclosure`). With reduced motion nothing slides or grows.
+- **Sidebar**: `SidebarShell` is the app shell for more items than a bar can
+  show, used by the `dashboard/` layout. From `lg` up they are in a sidebar
+  (`NavSidebar`, on the `Sidebar` of `@workspace/ui`) with the tools and the
+  account at its foot. The button in its first row, or Ctrl+B, makes it
+  compact: only the logo and the icons stay, exactly where they were, tooltips
+  name the icons, and the headings turn into lines. The button pops out
+  (`spring`) and floats over the left padding of the page, which is a
+  `Container`'s, so keep that free. Below `lg` there are only the bars, and on a
+  phone no top bar. The layout reads the cookie that remembers the choice
+  (`isSidebarOpen`), so the first paint is right. Import it from
+  `@/components/Navigation/SidebarShell` and keep it out of the barrel, whose
+  client components every page loads.
+- **Dashboard**: all of it is in `app/dashboard/`. Import within it by relative
+  paths, so that a project can move it to the root by renaming it to
+  `(dashboard)`. A page renders `DashboardPage` with a `PageHeading`, whose title
+  is a sentence and not the name of the page: what its data says
+  (`_utils/describe.ts`), or what the page is for. Keep what a reader chooses in
+  the search parameters, with `ParamSwitch` or `useHrefWith`. Several scroll
+  regions on one page are `Screen`s with `as='section'` in one `<main>`
+  (`orders/_components/OrdersPanes.tsx`). Put pages together from the shadcn/ui
+  components in `@workspace/ui` before writing one, and load a large one such as
+  the chart with `next/dynamic` and a `loading`, so that the rest does not wait
+  for it (`_components/SalesReport/`). See `docs/dashboard.md` at the repository
+  root.
+- **Server data**: a page reads and changes data only through the functions in
+  `server/`, whose files import `server-only`; client components take the types
+  from `types/`. Each of them that touches data calls `requireUser()` first,
+  since a layout does not run again on every navigation. Anyone can call a
+  Server Function with anything, so it checks its arguments itself.
 - **Middleware**: compose with `chain([...factories])` in `proxy.ts`. Each
   factory is `(proxy: NextProxy) => NextProxy`. Add new middleware in
   `middlewares/`, export from `middlewares/index.ts`, then register in the
@@ -200,8 +242,8 @@ Test utilities:
   that wraps components in `RouterContext` + `ReduxToolProvider` +
   `ThemeProvider`. Use it instead of raw `@testing-library/react` `render`.
 - `src/tests/vitest.setup.js` mocks `matchMedia`, `IntersectionObserver`,
-  `ResizeObserver`, `scrollBy`, `next/router` and the logo image. Add global
-  mocks here.
+  `ResizeObserver`, `scrollBy`, `next/router`, `next/headers` (a jar of cookies
+  for each test file), `server-only` and the logo image. Add global mocks here.
 - Server components are async — `await` the component before rendering:
   `render(await RootPage())`, wrapped in `act`/`waitFor` as needed.
 - Local Playwright runs own `WEB_E2E_PORT` (3100 by default) and never reuse an

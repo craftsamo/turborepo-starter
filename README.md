@@ -21,6 +21,8 @@ configurations.
 - **TypeScript**: Native TypeScript 7 type checking with a TypeScript 6 API
   compatibility layer for ecosystem tooling
 - **Next.js Integration**: Ready-to-use web app with App Router
+- **Dashboard**: A frame with a sidebar that becomes bars on smaller screens,
+  and example pages of order management; see [Dashboard](docs/dashboard.md)
 - **Component Library**: Shared UI components built with Shadcn/ui and Tailwind
   CSS
 - **Code Quality**: ESLint, Prettier, and Husky for consistent code standards
@@ -65,6 +67,7 @@ turborepo-starter/
 │   ├── ui/                # Shared UI components (Shadcn/ui)
 │   └── vitest/            # Shared Vitest configuration
 ├── docs/
+│   ├── dashboard.md       # Dashboard: its pages, your own data, adding a page
 │   ├── github-actions/    # GitHub Actions workflow documentation
 │   └── instructions/      # GitHub-workflow guidelines for AI agents (GENERAL/ISSUE/TASK/REVIEW)
 ├── .opencode/             # opencode skills and agent config
