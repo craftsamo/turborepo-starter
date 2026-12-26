@@ -2,179 +2,199 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Moon, Sun } from 'lucide-react';
 import { cva } from 'class-variance-authority';
 import { cn } from '@workspace/ui/lib/utils';
-import { useThemeToggle } from '../Theme';
-import { navItems } from './items';
-import { navigationSurfaceVariants } from './styles';
+import { BottomMenu, MenuButton, Scrim } from './BottomMenu';
+import { BottomTools } from './BottomTools';
+import { CurrentPill, pillScope, pillTab } from './CurrentPill';
+import { NavList } from './NavList';
+import { findCurrent, pickTabs } from './selectItems';
+import { restingText, timing } from './styles';
 import type { BottomNavProps } from './types';
+import { useActivePath } from './useActivePath';
+import { useDisclosure } from './useDisclosure';
 import { useHideOnScroll } from './useHideOnScroll';
+import { useNavTools } from './useNavTools';
 
-const bottomBarVariants = cva('z-40 sm:hidden', {
-  variants: {
-    variant: {
-      docked: 'relative flex items-stretch border-t pb-[env(safe-area-inset-bottom)]',
-      floating:
-        'pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] mx-auto flex w-[calc(100%-2rem)] max-w-80 flex-col items-end gap-2 transition-transform duration-200 ease-out motion-reduce:transition-none',
-    },
-  },
-  defaultVariants: { variant: 'docked' },
-});
+/** From `sm` up the `Toolbar` has the tabs. */
+const PHONE = '(width < 40rem)';
 
-const navVariants = cva('', {
-  variants: {
-    variant: { docked: 'flex-1', floating: 'pointer-events-auto w-full rounded-full p-1' },
-  },
-  defaultVariants: { variant: 'docked' },
-});
-
-const toolVariants = cva(
-  'pointer-events-auto inline-flex items-center justify-center rounded-full text-foreground/80 transition-[color,background-color,transform] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]',
-);
-
-const tabVariants = cva(
-  'flex w-full select-none flex-col items-center justify-center gap-1 text-xs transition-[color,background-color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:scale-[0.97]',
+const barVariants = cva(
+  // From `sm` up only the tools are left of it, in the corner.
+  'group/bar transition-[translate] sm:fixed sm:right-4 sm:bottom-[calc(1rem+env(safe-area-inset-bottom))]',
   {
     variants: {
       variant: {
-        docked: '',
-        floating: 'rounded-full',
+        docked:
+          'max-sm:relative max-sm:flex max-sm:items-stretch max-sm:pb-[env(safe-area-inset-bottom)]',
+        /** The box also holds the empty line beside its buttons, which takes no presses. */
+        floating:
+          'pointer-events-none max-sm:fixed max-sm:inset-x-0 max-sm:bottom-[calc(1rem+env(safe-area-inset-bottom))] max-sm:mx-auto max-sm:flex max-sm:w-[calc(100%-2rem)] max-sm:max-w-80 max-sm:flex-col-reverse max-sm:items-end max-sm:gap-2',
       },
-      labels: {
-        visible: '',
-        hidden: '',
-      },
-      active: {
-        true: '',
-        false: '',
-      },
-    },
-    compoundVariants: [
-      { variant: 'docked', className: 'h-12' },
-      { variant: 'floating', labels: 'visible', className: 'h-14 gap-0.5' },
-      { variant: 'floating', labels: 'hidden', className: 'h-11' },
-      { variant: 'docked', active: true, className: 'text-foreground' },
-      {
-        variant: 'docked',
-        active: false,
-        className: 'text-muted-foreground hover:text-foreground',
-      },
-      {
-        variant: 'floating',
-        active: true,
-        className: 'bg-foreground/[0.07] text-primary dark:bg-primary/25 dark:text-foreground',
-      },
-      {
-        variant: 'floating',
-        active: false,
-        className: 'text-foreground/80 hover:text-foreground',
-      },
-    ],
-    defaultVariants: {
-      variant: 'docked',
-      labels: 'visible',
-      active: false,
+      /** `--bar` is the height of a floating bar with its padding and border. */
+      compact: { true: '[--bar:3.375rem]', false: '[--bar:4.125rem]' },
     },
   },
 );
 
-const ThemeIcons = () => (
-  <>
-    <Sun aria-hidden='true' className='size-5 dark:hidden' />
-    <Moon aria-hidden='true' className='hidden size-5 dark:block' />
-  </>
+const tabVariants = cva(
+  'flex w-full select-none flex-col items-center justify-center text-xs transition-[color,background-color,scale] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:scale-[0.97] [&_svg]:size-5 [&_svg]:shrink-0',
+  {
+    variants: {
+      variant: { docked: 'h-12 gap-1', floating: 'rounded-full' },
+      compact: { true: '', false: '' },
+      current: { true: '', false: '' },
+    },
+    compoundVariants: [
+      { variant: 'floating', compact: false, className: 'h-14 gap-0.5' },
+      { variant: 'floating', compact: true, className: 'h-11' },
+      { variant: 'floating', current: true, className: pillTab },
+      { variant: 'floating', current: false, className: restingText },
+      { variant: 'docked', current: true, className: 'text-foreground' },
+      {
+        variant: 'docked',
+        current: false,
+        className: 'text-muted-foreground hover:text-foreground',
+      },
+    ],
+  },
 );
 
 /**
- * Mobile bottom bar with only destination tabs inside its navigation landmark,
- * icons over labels like the iOS tab bar, the current tab on an inset pill when
- * floating. The theme toggle is not a destination, so it sits outside the nav:
- * above it on its own glass button when floating, at the end of the row when
- * docked. Docked stays in the app-shell flow; floating overlays the page, and
- * the empty line beside its theme button lets presses through to it. Both
- * honor the safe-area inset and are hidden from `sm` up, where the `Toolbar`
- * takes over. When floating it slides away while the page scrolls down and
- * returns on scroll up, at either end of the page and when focus enters it (see
- * `useHideOnScroll`); it stays on screen while focus is inside it. `labels`
- * hides the tab text (kept as accessible names) for a compact icon-only bar.
+ * What the navigation has at the bottom of the screen. On a phone that is a bar
+ * with up to four tabs, like the iOS tab bar, the tools and a button for the
+ * menu, which has every item; from `sm` up, where the `Toolbar` has the tabs, it
+ * is the tools alone, in the corner.
+ *
+ * Opening the menu, the bar itself grows upwards into it: the tabs and the tools
+ * go, and the button moves into its corner. The button shows only when the menu
+ * has more than the tabs, be it only a `menuHeader`. The tools are not
+ * destinations, so they stay outside the landmarks (see `useNavTools`).
+ *
+ * Docked, the bar stays in the app-shell flow with everything in one row, and
+ * never hides; floating, it overlays the page with the buttons above it, and
+ * slides away while the page scrolls down (see `useHideOnScroll`). Both honor the
+ * safe-area inset.
  */
 export const BottomNav = ({
+  items,
+  menuHeader,
   variant = 'docked',
   surface = 'solid',
   labels = 'visible',
+  icons = 'visible',
+  toolLabels = 'hidden',
+  hideOnScroll = true,
+  toolsHideOnScroll = false,
 }: BottomNavProps) => {
-  const pathname = usePathname();
-  const { toggle } = useThemeToggle();
-  const { hidden, show } = useHideOnScroll(pathname);
-  const slidAway = variant === 'floating' && hidden;
+  const { path, goTo } = useActivePath();
+  const tools = useNavTools();
+  const menu = useDisclosure(PHONE);
+  const toolbox = useDisclosure();
+  const { hidden, show } = useHideOnScroll(usePathname());
+
+  const tabs = pickTabs(items);
+  const currentTab = findCurrent(tabs, path);
+  const current = findCurrent(items, path);
+  const hasMenu = tabs.length < items.length || !!menuHeader;
+  const hasButtons = hasMenu || tools.length > 0;
+
+  const docked = variant === 'docked';
+  const slidAway = hidden && !menu.open && !toolbox.open;
+  /** Whether a tab is only its icon or only its label, and not one over the other. */
+  const compact = labels === 'hidden' || icons === 'hidden';
+  const onlyIcons = icons === 'visible' && labels === 'hidden';
+  /** The tabs and the tools go before the menu comes, so the two are never read at once. */
+  const givesWay =
+    'transition-opacity delay-75 duration-200 group-data-open/bar:opacity-0 group-data-open/bar:delay-0 group-data-open/bar:duration-100';
 
   return (
-    <div
-      data-slot='bottom-bar'
-      data-variant={variant}
-      data-labels={labels}
-      data-hidden={slidAway || undefined}
-      onFocus={show}
-      className={cn(
-        bottomBarVariants({ variant }),
-        variant === 'docked' && navigationSurfaceVariants({ variant, surface }),
-        slidAway &&
-          'translate-y-[calc(100%+1rem+env(safe-area-inset-bottom))] focus-within:translate-y-0',
-      )}
-    >
-      {variant === 'floating' && (
-        <button
-          type='button'
-          onClick={toggle}
-          aria-label='Toggle color theme'
-          className={cn(toolVariants(), navigationSurfaceVariants({ variant, surface }), 'size-11')}
-        >
-          <ThemeIcons />
-        </button>
-      )}
-      <nav
-        aria-label='Primary'
-        className={cn(
-          navVariants({ variant }),
-          variant === 'floating' && navigationSurfaceVariants({ variant, surface }),
-        )}
+    <div {...menu.root} className='relative z-40'>
+      <Scrim open={menu.open} onPress={menu.close} />
+      <div
+        data-slot='bottom-bar'
         data-variant={variant}
+        data-compact={compact || undefined}
+        data-bare={!hasButtons || undefined}
+        data-open={menu.open || undefined}
+        data-hidden={(!docked && hideOnScroll && slidAway) || undefined}
+        data-tools-hidden={(toolsHideOnScroll && slidAway) || undefined}
+        onFocus={show}
+        className={cn(
+          barVariants({ variant, compact }),
+          timing,
+          'max-sm:data-hidden:not-focus-within:translate-y-[calc(100%+1rem+env(safe-area-inset-bottom))]',
+          'sm:data-tools-hidden:not-focus-within:translate-y-[calc(100%+1rem+env(safe-area-inset-bottom))]',
+        )}
       >
-        <ul className='flex items-stretch'>
-          {navItems.map((item) => {
-            const active =
-              !item.external &&
-              (pathname === item.href ||
-                (item.href !== '/' && pathname.startsWith(`${item.href}/`)));
-            const Icon = item.icon;
-            return (
-              <li key={item.href} className='flex-1'>
+        <nav
+          aria-label='Primary'
+          inert={menu.open}
+          className={cn(
+            'pointer-events-auto relative z-10 sm:hidden',
+            docked ? 'min-w-0 flex-1' : ['w-full border border-transparent p-1', pillScope],
+            givesWay,
+          )}
+        >
+          <CurrentPill shown={!docked && !!currentTab} />
+          <ul className='relative flex items-stretch'>
+            {tabs.map((tab) => (
+              <li key={tab.href} className='min-w-0 flex-1'>
                 <Link
-                  href={item.href}
-                  aria-current={active ? 'page' : undefined}
-                  {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                  className={tabVariants({ variant, labels, active })}
+                  href={tab.href}
+                  onNavigate={goTo(tab.href)}
+                  aria-current={tab === currentTab ? 'page' : undefined}
+                  {...(tab.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  className={cn(
+                    tabVariants({ variant, compact, current: tab === currentTab }),
+                    icons === 'hidden' && 'text-sm',
+                  )}
                 >
-                  <Icon aria-hidden='true' className='size-5' />
-                  <span className={labels === 'hidden' ? 'sr-only' : undefined}>{item.label}</span>
+                  {icons === 'visible' && tab.icon}
+                  <span className={onlyIcons ? 'sr-only' : 'max-w-full truncate'}>{tab.label}</span>
                 </Link>
               </li>
-            );
-          })}
-        </ul>
-      </nav>
-      {variant === 'docked' && (
-        <button
-          type='button'
-          onClick={toggle}
-          aria-label='Toggle color theme'
-          className={cn(tabVariants({ variant, labels }), 'w-20 shrink-0 border-0 bg-transparent')}
-        >
-          <ThemeIcons />
-          <span className={labels === 'hidden' ? 'sr-only' : undefined}>Theme</span>
-        </button>
-      )}
+            ))}
+          </ul>
+        </nav>
+
+        {hasButtons && (
+          <div className={cn('relative z-10 flex', docked ? 'items-center max-sm:pr-1' : 'gap-2')}>
+            <div inert={menu.open} className={givesWay}>
+              <BottomTools
+                tools={tools}
+                toolbox={toolbox}
+                surface={surface}
+                docked={docked}
+                icons={icons}
+                toolLabels={toolLabels}
+              />
+            </div>
+            {hasMenu && (
+              <MenuButton
+                variant={variant}
+                surface={surface}
+                current={!menu.open && !!current && !currentTab}
+                {...menu.button}
+              />
+            )}
+          </div>
+        )}
+
+        <BottomMenu variant={variant} surface={surface} header={menuHeader} content={menu.content}>
+          {/* Items that go on below the edge fade there, so the list is seen to scroll. */}
+          <NavList
+            items={items}
+            current={current}
+            icons={icons}
+            onNavigate={(href) => (event) => {
+              menu.close();
+              goTo(href)(event);
+            }}
+            className='min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 [mask-image:linear-gradient(to_top,transparent,black_0.75rem)]'
+          />
+        </BottomMenu>
+      </div>
     </div>
   );
 };

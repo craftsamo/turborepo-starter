@@ -5,7 +5,7 @@ import type { LayoutProps } from '@workspace/types/web';
 import { Toaster } from '@workspace/ui/components/sonner';
 import { cn } from '@workspace/ui/lib/utils';
 import '@workspace/ui/globals.css';
-import { bottomNavClearance } from '@/components/Navigation';
+import { bottomNavClearance, topNavClearance } from '@/components/Navigation';
 import { ReduxToolProvider, ThemeProvider } from '@/components/Providers';
 import { getBaseUrl } from '@/lib/env';
 
@@ -66,6 +66,7 @@ export default async function RootLayout(props: LayoutProps) {
           fontMono.variable,
           'font-sans antialiased overflow-hidden',
           bottomNavClearance,
+          topNavClearance,
         )}
       >
         <ReduxToolProvider>
@@ -73,7 +74,9 @@ export default async function RootLayout(props: LayoutProps) {
             {props.children}
             <NextTopLoader color='var(--primary)' height={2} shadow={false} showSpinner={false} />
             <Toaster
-              offset={{ bottom: 'max(24px, var(--bottom-nav-clearance, 0px))' }}
+              offset={{
+                bottom: 'max(24px, var(--bottom-nav-clearance, 0px), var(--toast-clearance, 0px))',
+              }}
               mobileOffset={{
                 bottom:
                   'max(calc(5rem + env(safe-area-inset-bottom)), var(--bottom-nav-clearance, 0px))',

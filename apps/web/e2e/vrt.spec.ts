@@ -46,6 +46,22 @@ const shots: ReadonlyArray<{
       await expect(page.getByText('Secondary payload arrived')).toBeVisible();
     },
   },
+  {
+    // On a phone the bar grows into it; from sm up every item has a tab.
+    path: '/showcase',
+    slug: 'menu',
+    ready: async (page) => {
+      const menu = page.getByRole('button', { name: 'Menu' });
+      test.skip(!(await menu.isVisible()), 'only a phone has the menu');
+      // Retried, since a press before hydration does nothing.
+      await expect(async () => {
+        await menu.click();
+        await expect(menu).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
+      }).toPass();
+      // Takes the pointer from the item it would light up.
+      await page.mouse.move(0, 0);
+    },
+  },
 ];
 
 test.describe('visual regression', () => {

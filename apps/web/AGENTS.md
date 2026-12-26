@@ -21,7 +21,7 @@ src/
     layout.tsx              # root layout — slim: Providers + Toaster + body lock only
     global-not-found.tsx    # 404 document (self-contained: Container + Heading + Text + inline back link)
     (app)/                  # main route group — owns page chrome (app shell)
-      layout.tsx            # h-svh frame: Toolbar (logo; nav sm+) + page-owned Screen + BottomNav (xs)
+      layout.tsx            # h-svh frame: Toolbar (logo; tabs sm+) + page-owned Screen + BottomNav (tabs + menu xs; tools)
       page.tsx              # home page — composes Screen + Section(s) + Footer
   components/               # app-wide shared components (server-safe primitives + chrome)
     index.ts                # barrel: Center, Container, Heading, Screen, Section, Stack, Text (server-safe only)
@@ -32,7 +32,7 @@ src/
     Section.tsx             # semantic page section; follows parent Screen mode
     Center.tsx              # centering frame (axis + min: none/screen); asChild
     Stack.tsx               # flex stack primitive + VStack/HStack presets (gap/align/justify/wrap/collapse); asChild
-    Navigation/             # chrome: Toolbar (every viewport; nav sm+) + BottomNav (xs); variant docked/floating × surface solid/glass
+    Navigation/             # chrome: Toolbar + BottomNav; items.tsx (destinations), useNavTools.tsx (theme toggle etc.)
     Footer/                 # app footer (minimal, slim)
     Providers/              # client providers (ReduxTool, NextTheme) — 'use client'
   store/
@@ -84,8 +84,8 @@ src/
 - **App shell & scrolling**: page chrome lives in a route-group layout, not the
   root layout, as an app shell. The `(app)` group's `layout.tsx` is a
   fixed-height flex column (`h-svh`, `overflow-hidden`) that never scrolls: the
-  `Toolbar` is pinned at the top on every viewport (mobile: logo only) and the
-  `BottomNav` (mobile) at the bottom. Each page (or nested route-group layout)
+  `Toolbar` is at the top on every viewport (mobile: logo only) and the
+  `BottomNav` at the bottom. Each page (or nested route-group layout)
   places a `Screen` (`<main>`, `flex-1`) between them, chooses `mode` (`flow`
   default / `full` / `snap`), composes one or more `Section` children, and
   places `Footer` explicitly when wanted. `Section` reads its parent Screen
@@ -96,37 +96,52 @@ src/
   `viewport-fit=cover` for the bottom nav's safe-area inset. Add `smooth` /
   `hideScrollbar` to Screen as needed. The shared `globals.css` intentionally
   does not own app-level scroll/snap rules.
-- **Bottom-bar clearance**: `--bottom-nav-clearance` is defined on `<body>`
-  (root layout adds `bottomNavClearance` from `@/components/Navigation`) only
-  while a floating bottom bar is rendered below `sm` (sized per `labels`
-  mode); read it as `var(--bottom-nav-clearance, 0px)`. `Screen` ends with a
-  spacer of that height (a snap stop in snap mode) unless its last child is
-  the shared `Footer` (`data-slot='footer'`), which pads its bottom by it
-  instead; the Toaster offsets read it too. Never hard-code the bar's height
-  elsewhere.
-- **Navigation style**: `Toolbar` (every viewport: logo only on mobile; from
-  `sm` also the primary links in `<nav aria-label='Primary'>` and the theme
-  toggle outside the nav; 48px tall, 64px from `sm`) and `BottomNav` (below
-  `sm`) take two independent props. `NavigationVariant`: `docked` is attached
-  to the screen edge in the app-shell flow, `floating` is an inset capsule
-  overlaying the page. `NavigationSurface`: `solid` (default) is opaque,
-  `glass` is iOS/macOS system glass (thin translucent theme-surface fill over a
-  strong, color-lifting blur, one bright rim with a top highlight, soft neutral
-  shadow; opaque where `backdrop-filter` is unsupported). Shared styles live in
-  `Navigation/styles.ts` (`navigationSurfaceVariants`). Set them in the `(app)`
-  layout (`toolbarVariant = 'docked'`, `bottomNavVariant = 'floating'`,
-  `bottomNavSurface = 'glass'`); the two components need not share a variant.
-  The `BottomNav` is a `div[data-slot='bottom-bar']` whose `<nav>` holds only
-  destination tabs, icons over visible labels like the iOS tab bar; when
-  floating, the current tab sits on a neutral inset pill with a primary-color
-  label. `labels` (`visible` default / `hidden`) picks whether the tabs show
-  their text; hidden labels stay as accessible names and the floating bar turns
-  compact. The theme toggle stays outside the nav: on its own round button
-  above the bar when floating, at the end of the row when docked. A floating
-  bar slides away while the Screen scrolls down and returns on scroll up, near
-  either end of the page and when focus enters it (`useHideOnScroll`), and
-  stays on screen while focus is inside it; with reduced motion it does not
-  slide, and a docked bar never hides.
+- **Clearance**: what overlays the page sets the room it needs on `<body>` (the
+  root layout adds `bottomNavClearance` and `topNavClearance` from
+  `@/components/Navigation`): `--bottom-nav-clearance` for the end of the page
+  (a floating bottom bar below `sm`, the tools in the corner up to `xl`),
+  `--top-nav-clearance` for its beginning (a floating top bar from `sm` up) and
+  `--toast-clearance` for toasts, which come up in the corner of the tools.
+  Read them with `0px` as the fallback. `Screen` ends with a spacer of the first
+  (a snap stop in snap mode) unless its last child is the shared `Footer`
+  (`data-slot='footer'`), which pads its bottom by it instead, and in `flow`
+  mode begins with a spacer of the second; in `full` and `snap` mode the top
+  padding of a `Section` keeps its content clear. Never hard-code the size of a
+  bar elsewhere.
+- **Navigation content**: `Navigation/items.tsx` (`navItems`) says where the
+  navigation leads, and the `(app)` layout gives it to both bars; another route
+  group can give them items of its own. `Navigation/useNavTools.tsx` has the
+  buttons that lead nowhere: the theme toggle, and what a project adds, such as
+  a language switch. They are not destinations, so they stay outside the `<nav>`
+  landmarks.
+- **Navigation by viewport**: below `sm` the `BottomNav` is a bar like the iOS
+  tab bar, with a tab for the items marked `primary` (at most four; the first
+  four when none is marked), the tools and a menu button; the bar itself grows
+  into the menu, which has every item, and the button shows only when that is
+  more than the tabs or there is a `menuHeader`. The `Toolbar` has only the logo
+  there. From `sm` up the `Toolbar` has a tab for every item but home, where the
+  logo leads, and they scroll sideways past `visibleTabs` (3 by default, and a
+  part of the next one); the `BottomNav` is then only the tools, in the lower
+  right corner. A single tool is there itself; several are stowed behind one
+  button.
+- **Navigation props**: both bars take `variant` (`docked`, the default, is
+  attached to the screen edge in the app-shell flow; `floating` is a capsule
+  overlaying the page), `surface` (`solid`, the default, is opaque; `glass` is
+  iOS/macOS system glass, opaque where `backdrop-filter` is unsupported),
+  `labels` and `icons` (`visible` by default; hidden labels stay as accessible
+  names) and `hideOnScroll` (on by default). The `Toolbar` adds `visibleTabs`
+  and `end`; the `BottomNav` adds `menuHeader`, `toolLabels` (`hidden` by
+  default) and `toolsHideOnScroll` (off by default). The `(app)` layout gives
+  both one `look`, floating glass with icons and labels; they need not share it.
+  Shared styles live in `Navigation/styles.ts` (`navigationSurfaceVariants`).
+- **Navigation behavior**: a floating bar slides away while the Screen scrolls
+  down and returns on scroll up, near either end of the page and when focus
+  enters it (`useHideOnScroll`); a docked bar never hides, and the `Toolbar` is
+  always docked below `sm`. A pressed tab is marked at once and not when its
+  page has come (`useActivePath`), and the pill under it slides there
+  (`CurrentPill`, tied to the tab by CSS anchor positioning; a browser without
+  that shows it without sliding). The menu and the stowed tools are disclosures
+  and no dialogs (`useDisclosure`). With reduced motion nothing slides or grows.
 - **Middleware**: compose with `chain([...factories])` in `proxy.ts`. Each
   factory is `(proxy: NextProxy) => NextProxy`. Add new middleware in
   `middlewares/`, export from `middlewares/index.ts`, then register in the
@@ -184,8 +199,9 @@ Test utilities:
 - `src/tests/testUtils.tsx` exports `customRender` (re-exported as `render`)
   that wraps components in `RouterContext` + `ReduxToolProvider` +
   `ThemeProvider`. Use it instead of raw `@testing-library/react` `render`.
-- `src/tests/vitest.setup.js` mocks `matchMedia`, `IntersectionObserver`, and
-  `next/router`. Add global mocks here.
+- `src/tests/vitest.setup.js` mocks `matchMedia`, `IntersectionObserver`,
+  `ResizeObserver`, `scrollBy`, `next/router` and the logo image. Add global
+  mocks here.
 - Server components are async — `await` the component before rendering:
   `render(await RootPage())`, wrapped in `act`/`waitFor` as needed.
 - Local Playwright runs own `WEB_E2E_PORT` (3100 by default) and never reuse an

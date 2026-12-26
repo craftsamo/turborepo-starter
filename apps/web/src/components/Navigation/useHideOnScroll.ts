@@ -8,7 +8,7 @@ const SCROLL_THRESHOLD = 8;
 const EDGE_MARGIN = 48;
 
 /**
- * Whether the bottom bar should be hidden: it slides away while the reader
+ * Whether a floating bar should be hidden: it slides away while the reader
  * scrolls the page's `Screen` down and comes back on any scroll up, near the
  * top and at the end of the page (so the footer is never left alone). It
  * re-attaches when `key` (the pathname) changes, as each page owns its own

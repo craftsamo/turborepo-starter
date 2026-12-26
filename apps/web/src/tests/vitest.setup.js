@@ -23,6 +23,19 @@ window.IntersectionObserver = vi.fn(function IntersectionObserver() {
   this.disconnect = vi.fn();
 });
 
+window.ResizeObserver = vi.fn(function ResizeObserver() {
+  this.observe = vi.fn();
+  this.unobserve = vi.fn();
+  this.disconnect = vi.fn();
+});
+
+Element.prototype.scrollBy = vi.fn();
+
+// Next gives an imported image with its size; here it would be only a URL.
+vi.mock('../../public/image/logo.svg', () => ({
+  default: { src: '/image/logo.svg', width: 100, height: 100 },
+}));
+
 vi.mock('next/router', () => ({
   useRouter: () => ({
     route: '/',
