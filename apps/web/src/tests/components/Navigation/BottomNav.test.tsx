@@ -1,6 +1,5 @@
 import '@testing-library/dom';
 import { act, render, screen, userEvent, within } from '../../testUtils';
-import { ToolbarLink } from '../../../components/Navigation/ToolbarLink';
 import {
   BottomNav,
   navItems,
@@ -194,15 +193,5 @@ describe('BottomNav tools', () => {
     expect(within(getBar()!).queryByRole('button')).toBeNull();
     // How much room the page leaves for the bar then is told by this.
     expect(getBar()).toHaveAttribute('data-bare');
-  });
-});
-
-describe('ToolbarLink', () => {
-  it('marks the parent item active on a nested route', async () => {
-    await act(async () => {
-      render(<ToolbarLink href='/showcase' label='Showcase' />);
-    });
-
-    expect(screen.getByRole('link', { name: 'Showcase' })).toHaveAttribute('aria-current', 'page');
   });
 });

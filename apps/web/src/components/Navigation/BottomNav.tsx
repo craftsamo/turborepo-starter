@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { cva } from 'class-variance-authority';
 import { cn } from '@workspace/ui/lib/utils';
 import { BottomTools } from './BottomTools';
+import { findCurrent } from './selectItems';
 import { navigationSurfaceVariants } from './styles';
 import type { BottomNavProps } from './types';
 import { useDisclosure } from './useDisclosure';
@@ -98,6 +99,7 @@ export const BottomNav = ({
   const toolbox = useDisclosure();
   const { hidden, show } = useHideOnScroll(pathname);
   const docked = variant === 'docked';
+  const current = findCurrent(items, pathname);
 
   return (
     <div
@@ -134,25 +136,19 @@ export const BottomNav = ({
         )}
       >
         <ul className='flex items-stretch'>
-          {items.map((item) => {
-            const active =
-              !item.external &&
-              (pathname === item.href ||
-                (item.href !== '/' && pathname.startsWith(`${item.href}/`)));
-            return (
-              <li key={item.href} className='flex-1'>
-                <Link
-                  href={item.href}
-                  aria-current={active ? 'page' : undefined}
-                  {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                  className={tabVariants({ variant, labels, active })}
-                >
-                  {item.icon}
-                  <span className={labels === 'hidden' ? 'sr-only' : undefined}>{item.label}</span>
-                </Link>
-              </li>
-            );
-          })}
+          {items.map((item) => (
+            <li key={item.href} className='flex-1'>
+              <Link
+                href={item.href}
+                aria-current={item === current ? 'page' : undefined}
+                {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                className={tabVariants({ variant, labels, active: item === current })}
+              >
+                {item.icon}
+                <span className={labels === 'hidden' ? 'sr-only' : undefined}>{item.label}</span>
+              </Link>
+            </li>
+          ))}
         </ul>
       </nav>
       {tools.length > 0 && (

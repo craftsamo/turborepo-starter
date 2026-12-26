@@ -1,11 +1,15 @@
+'use client';
+
 import Image from 'next/image';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { cva } from 'class-variance-authority';
 import { Button } from '@workspace/ui/components/button';
 import { cn } from '@workspace/ui/lib/utils';
 import Logo from '../../../public/image/logo.svg';
 import { Container } from '../Container';
 import { HStack } from '../Stack';
+import { findCurrent } from './selectItems';
 import { navigationSurfaceVariants } from './styles';
 import { ToolbarLink } from './ToolbarLink';
 import type { NavigationProps } from './types';
@@ -42,48 +46,61 @@ const toolbarSurfaceVariants = cva('h-12 sm:h-16', {
  * glass fill. Both modes clear the top safe-area inset, which
  * `viewport-fit=cover` lets the page reach on notched devices.
  */
-export const Toolbar = ({ items, variant = 'docked', surface = 'solid' }: NavigationProps) => (
-  <header
-    className={cn(
-      toolbarVariants({ variant }),
-      variant === 'docked' && navigationSurfaceVariants({ variant, surface }),
-    )}
-    data-variant={variant}
-  >
-    <Container>
-      <HStack
-        asChild
-        justify='between'
-        className={cn(
-          toolbarSurfaceVariants({ variant }),
-          variant === 'floating' && navigationSurfaceVariants({ variant, surface }),
-        )}
-      >
-        <div>
-          <Link
-            href='/'
-            className={cn(
-              'flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-              variant === 'docked' && '-ml-2',
-            )}
-          >
-            <Image className='size-5' src={Logo} alt='turborepo-starter-logo' />
-            <p className='text-base font-bold'>Turborepo Starter</p>
-          </Link>
+export const Toolbar = ({ items, variant = 'docked', surface = 'solid' }: NavigationProps) => {
+  const current = findCurrent(items, usePathname());
 
-          <HStack asChild gap={1} className={cn('hidden sm:flex', variant === 'docked' && '-mr-2')}>
-            <nav aria-label='Primary'>
-              {items
-                .filter((item) => item.href !== '/')
-                .map((item) => (
-                  <Button key={item.href} asChild variant='ghost' size='sm'>
-                    <ToolbarLink href={item.href} label={item.label} external={item.external} />
-                  </Button>
-                ))}
-            </nav>
-          </HStack>
-        </div>
-      </HStack>
-    </Container>
-  </header>
-);
+  return (
+    <header
+      className={cn(
+        toolbarVariants({ variant }),
+        variant === 'docked' && navigationSurfaceVariants({ variant, surface }),
+      )}
+      data-variant={variant}
+    >
+      <Container>
+        <HStack
+          asChild
+          justify='between'
+          className={cn(
+            toolbarSurfaceVariants({ variant }),
+            variant === 'floating' && navigationSurfaceVariants({ variant, surface }),
+          )}
+        >
+          <div>
+            <Link
+              href='/'
+              className={cn(
+                'flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                variant === 'docked' && '-ml-2',
+              )}
+            >
+              <Image className='size-5' src={Logo} alt='turborepo-starter-logo' />
+              <p className='text-base font-bold'>Turborepo Starter</p>
+            </Link>
+
+            <HStack
+              asChild
+              gap={1}
+              className={cn('hidden sm:flex', variant === 'docked' && '-mr-2')}
+            >
+              <nav aria-label='Primary'>
+                {items
+                  .filter((item) => item.href !== '/')
+                  .map((item) => (
+                    <Button key={item.href} asChild variant='ghost' size='sm'>
+                      <ToolbarLink
+                        href={item.href}
+                        label={item.label}
+                        active={item === current}
+                        external={item.external}
+                      />
+                    </Button>
+                  ))}
+              </nav>
+            </HStack>
+          </div>
+        </HStack>
+      </Container>
+    </header>
+  );
+};

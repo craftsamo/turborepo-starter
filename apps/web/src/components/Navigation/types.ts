@@ -9,11 +9,11 @@ export type NavigationSurface = 'solid' | 'glass';
 export interface NavItem {
   /** Visible label and accessible name. */
   label: string;
-  /** Destination. Internal routes drive the active state. */
+  /** Destination. Internal routes drive the current state. */
   href: string;
   /** An icon element. Where it is shown decides its size. */
   icon: ReactNode;
-  /** External links open in a new tab and never mark as active. */
+  /** External links open in a new tab and are never current. */
   external?: boolean;
 }
 
