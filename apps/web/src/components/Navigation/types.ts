@@ -30,6 +30,16 @@ export interface NavItem {
   primary?: boolean;
   /** External links open in a new tab and are never current. */
   external?: boolean;
+  /**
+   * The heading the item has in a list, together with the others that name it. The
+   * bars show no headings.
+   */
+  group?: string;
+  /**
+   * What waits for the reader there, such as a count, with words for screen readers.
+   * An empty one does not show.
+   */
+  badge?: ReactNode;
 }
 
 /** A button of the navigation that leads nowhere, such as the theme toggle. */

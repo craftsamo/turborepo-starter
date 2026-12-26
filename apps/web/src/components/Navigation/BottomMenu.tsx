@@ -129,7 +129,7 @@ export const BottomMenu = ({ variant, surface, header, children, content }: Bott
         {/* It comes when the tabs have gone. The button that opened it moves away, so for a moment
             it takes no presses: a second one would land on a row. */}
         <div className='pointer-events-none flex max-h-[calc(100svh-2rem-2px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] shrink-0 flex-col opacity-0 transition-opacity duration-100 group-data-open/bar:pointer-events-auto group-data-open/bar:opacity-100 group-data-open/bar:[transition:opacity_200ms_75ms,pointer-events_0s_350ms_allow-discrete]'>
-          {header && <div className='shrink-0 px-5 pt-5'>{header}</div>}
+          {header && <div className='shrink-0 px-5 pt-5 pb-1'>{header}</div>}
           {children}
           {/* The line of the button that closes it. */}
           <div

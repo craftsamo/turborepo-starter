@@ -206,6 +206,21 @@ describe('BottomNav menu', () => {
     expect(screen.getByText('Demo user')).toBeInTheDocument();
   });
 
+  it('has the items under the headings of their groups, which the bar leaves out', async () => {
+    const items: NavItem[] = [
+      { group: 'Sales', label: 'Overview', href: '/dashboard', icon: null },
+      { group: 'Sales', label: 'Orders', href: '/dashboard/orders', icon: null, badge: ' 24' },
+      { group: 'Store', label: 'Settings', href: '/dashboard/settings', icon: null },
+    ];
+    await renderBar({ items, menuHeader: 'Demo user' });
+
+    const list = (name: string) => within(getMenu()).getByRole('list', { name });
+    expect(names(list('Sales'))).toEqual(['Overview', 'Orders 24']);
+    expect(names(list('Store'))).toEqual(['Settings']);
+    expect(names(getTabs())).toEqual(['Overview', 'Orders 24', 'Settings']);
+    expect(within(getTabs()).queryByText('Sales')).toBeNull();
+  });
+
   it('has a button only when it holds more than the tabs', async () => {
     const fits: NavItem[] = navItems.filter(({ primary }) => primary);
     const { unmount } = await renderBar({ items: fits });

@@ -7,6 +7,7 @@ import { cn } from '@workspace/ui/lib/utils';
 import { BottomMenu, MenuButton, Scrim } from './BottomMenu';
 import { BottomTools } from './BottomTools';
 import { CurrentPill, pillScope, pillTab } from './CurrentPill';
+import { NavBadge } from './NavBadge';
 import { NavList } from './NavList';
 import { findCurrent, pickTabs } from './selectItems';
 import { restingText, timing } from './styles';
@@ -147,11 +148,19 @@ export const BottomNav = ({
                   {...(tab.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                   className={cn(
                     tabVariants({ variant, compact, current: tab === currentTab }),
-                    icons === 'hidden' && 'text-sm',
+                    'relative',
+                    icons === 'hidden' && 'flex-row gap-1.5 text-sm',
                   )}
                 >
                   {icons === 'visible' && tab.icon}
                   <span className={onlyIcons ? 'sr-only' : 'max-w-full truncate'}>{tab.label}</span>
+                  {tab.badge && (
+                    <NavBadge
+                      className={cn(icons === 'visible' && 'absolute top-1 left-1/2 ml-1.5')}
+                    >
+                      {tab.badge}
+                    </NavBadge>
+                  )}
                 </Link>
               </li>
             ))}
@@ -184,6 +193,7 @@ export const BottomNav = ({
         <BottomMenu variant={variant} surface={surface} header={menuHeader} content={menu.content}>
           {/* Items that go on below the edge fade there, so the list is seen to scroll. */}
           <NavList
+            label='Menu'
             items={items}
             current={current}
             icons={icons}

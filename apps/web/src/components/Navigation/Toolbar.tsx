@@ -8,6 +8,7 @@ import { cn } from '@workspace/ui/lib/utils';
 import Logo from '../../../public/image/logo.svg';
 import { Container } from '../Container';
 import { CurrentPill, pillScope, pillTab } from './CurrentPill';
+import { NavBadge } from './NavBadge';
 import { findCurrent } from './selectItems';
 import { navigationSurfaceVariants, restingText, timing } from './styles';
 import { TabRow } from './TabRow';
@@ -81,6 +82,7 @@ export const Toolbar = ({
       >
         {icons === 'visible' && tab.icon}
         <span className={onlyIcons ? 'sr-only' : undefined}>{tab.label}</span>
+        {tab.badge && <NavBadge>{tab.badge}</NavBadge>}
       </Link>
     </div>
   );

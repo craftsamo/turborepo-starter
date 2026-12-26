@@ -52,6 +52,12 @@ export const currentText = 'text-primary dark:text-foreground';
 export const restingText = 'text-foreground/80 hover:text-foreground';
 
 /**
+ * Hides the frame of a `badge` that has nothing to show: it turned out empty, or is
+ * still on its way, where the server left a `<template>` in its place.
+ */
+export const hideEmpty = 'empty:hidden has-[>template]:hidden';
+
+/**
  * Shared surface treatment so the top and bottom chrome stay visually aligned.
  *
  * `glass` follows the system glass of iOS and macOS: a thin translucent fill
