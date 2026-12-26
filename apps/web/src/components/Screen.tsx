@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ElementType } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@workspace/ui/lib/utils';
 
@@ -25,7 +25,11 @@ const screenVariants = cva(
   },
 );
 
-type ScreenProps = ComponentProps<'main'> & VariantProps<typeof screenVariants>;
+type ScreenProps = ComponentProps<'main'> &
+  VariantProps<typeof screenVariants> & {
+    /** Tag to render, for one of several regions that a page puts into its `main`. */
+    as?: ElementType;
+  };
 
 /**
  * Page scroll region that owns vertical scrolling and section behavior.
@@ -48,8 +52,15 @@ type ScreenProps = ComponentProps<'main'> & VariantProps<typeof screenVariants>;
  * `Section` primitives fill this region, with `snap` also enabling mandatory
  * scroll snapping.
  */
-export const Screen = ({ mode, smooth, hideScrollbar, className, ...props }: ScreenProps) => (
-  <main
+export const Screen = ({
+  as: Tag = 'main',
+  mode,
+  smooth,
+  hideScrollbar,
+  className,
+  ...props
+}: ScreenProps) => (
+  <Tag
     data-mode={mode ?? 'flow'}
     className={cn('group/screen', screenVariants({ mode, smooth, hideScrollbar }), className)}
     {...props}
