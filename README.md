@@ -149,6 +149,7 @@ The web app reads runtime configuration from `apps/web/.env`. See
 | -------------- | ----------------------------------------------------------------------------------------------------- |
 | `WEB_BASE_URL` | Base URL used for absolute links, sitemap, robots, and API calls (default: `http://localhost`)        |
 | `LOG_LEVEL`    | Logger verbosity: `verbose` / `debug` / `info` / `log` / `warn` / `error` / `fatal` (default: `info`) |
+| `WEB_RPC_URL`  | RPC endpoint of the app's chain, read on the server only (default: the chain's public node)           |
 
 An app-specific variable is prefixed with the app directory name, so each app
 under `apps/` gets its own value (`WEB_BASE_URL`, and `<APP>_BASE_URL` for any

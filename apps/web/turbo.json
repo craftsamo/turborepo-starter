@@ -9,6 +9,12 @@
     },
     "typecheck": {
       "dependsOn": ["^build", "^typecheck"]
+    },
+    "dev": {
+      "passThroughEnv": ["WEB_RPC_URL"]
+    },
+    "start": {
+      "passThroughEnv": ["WEB_RPC_URL"]
     }
   }
 }

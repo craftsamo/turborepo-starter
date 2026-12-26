@@ -51,3 +51,6 @@ vi.mock('next/router', () => ({
     prefetch: vi.fn(() => null),
   }),
 }));
+
+// The real module throws outside a server build.
+vi.mock('server-only', () => ({}));

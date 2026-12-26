@@ -66,6 +66,7 @@ The server will start at `http://localhost:3000`.
 | Variable       | Default            | Description                                                      |
 | -------------- | ------------------ | ---------------------------------------------------------------- |
 | `WEB_BASE_URL` | `http://localhost` | Base URL used for absolute links, sitemap, robots, and API calls |
+| `WEB_RPC_URL`  | chain public node  | RPC endpoint of the app's chain, read on the server only         |
 
 ## 📚 Available Commands
 
