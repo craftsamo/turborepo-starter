@@ -13,9 +13,21 @@ export interface PlaywrightConfigOptions {
   portEnvVar?: string;
   /** Default local E2E port when the env var is unset. */
   defaultPort?: number;
-  /** Local server command factory. Defaults to `next start` on the given port. */
+  /**
+   * Local server command factory. Defaults to `next start` on the given port,
+   * after deleting the pages an earlier build left in `route-cache`. A custom
+   * command that runs `next start` must delete them too.
+   */
   serverCommand?: (port: number) => string;
 }
+
+/**
+ * Deletes the copies `next start` keeps of the prerendered pages it serves. A
+ * Turbo cache hit restores `.next` without deleting anything, so the copies of
+ * the previous build would be served instead of the restored pages. The web
+ * app's `start` script does the same.
+ */
+const CLEAR_ROUTE_CACHE = `node -e "fs.rmSync('.next/server/route-cache', { recursive: true, force: true })"`;
 
 /**
  * Shared Playwright config factory for workspace browser apps.
@@ -30,7 +42,8 @@ export const createPlaywrightConfig = ({
   live = false,
   portEnvVar = 'WEB_E2E_PORT',
   defaultPort = 3100,
-  serverCommand = (port) => `pnpm exec next start --hostname 127.0.0.1 --port ${port}`,
+  serverCommand = (port) =>
+    `${CLEAR_ROUTE_CACHE} && pnpm exec next start --hostname 127.0.0.1 --port ${port}`,
 }: PlaywrightConfigOptions = {}): PlaywrightTestConfig => {
   const port = live ? undefined : Number(process.env[portEnvVar] ?? defaultPort);
   const externalBaseURL = live ? process.env.PLAYWRIGHT_BASE_URL : undefined;
