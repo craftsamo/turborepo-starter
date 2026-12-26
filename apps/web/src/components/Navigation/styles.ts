@@ -1,17 +1,29 @@
 import { cva } from 'class-variance-authority';
 
 /**
- * Defines `--bottom-nav-clearance` on the element it is applied to (the
- * `<body>`) while a floating bottom bar is rendered below `sm`: the space the
- * bar takes from the viewport bottom plus a 0.625rem gap. The bar is theme
- * button 2.75rem + 0.5rem gap + nav 2.75rem (icon-only) or 3.5rem (labels) +
- * 0.5rem padding + 2px border + 1rem offset, so the value is 9rem with labels
- * and 8.25rem icon-only. Unset otherwise, so consumers read it as
- * `var(--bottom-nav-clearance, 0px)`.
+ * Defines, on the element it is applied to (the `<body>`), how much room to
+ * leave at the end of the page and for toasts:
+ *
+ * - `--bottom-nav-clearance`: what lies over the end of the page. Below `sm` that
+ *   is a floating bottom bar: its buttons 2.75rem + 0.5rem gap (not when `bare`)
+ *   + tabs 3.5rem (icons over labels) or 2.75rem (icons alone) + 0.5rem padding +
+ *   2px border + 1rem offset, plus a 0.625rem gap. Up to `xl` it is the tools in
+ *   the corner: 2.75rem + 1rem offset + 0.5rem gap. From there on the corner is
+ *   beside the page.
+ * - `--toast-clearance`: the rest of what a toast would come up over. That is the
+ *   tools in the corner, also where they are beside the page, and below `sm` a
+ *   docked bar: 3rem + 1rem gap.
+ *
+ * Unset otherwise, so consumers read them with `0px` as the fallback.
  */
 export const bottomNavClearance = [
-  'max-sm:has-[[data-slot=bottom-bar][data-variant=floating][data-labels=visible]]:[--bottom-nav-clearance:calc(9rem+env(safe-area-inset-bottom))]',
+  'max-sm:has-[[data-slot=bottom-bar][data-variant=floating]]:[--bottom-nav-clearance:calc(9rem+env(safe-area-inset-bottom))]',
   'max-sm:has-[[data-slot=bottom-bar][data-variant=floating][data-labels=hidden]]:[--bottom-nav-clearance:calc(8.25rem+env(safe-area-inset-bottom))]',
+  'max-sm:has-[[data-slot=bottom-bar][data-variant=floating][data-bare]]:[--bottom-nav-clearance:calc(5.75rem+env(safe-area-inset-bottom))]',
+  'max-sm:has-[[data-slot=bottom-bar][data-variant=floating][data-labels=hidden][data-bare]]:[--bottom-nav-clearance:calc(5rem+env(safe-area-inset-bottom))]',
+  'sm:max-xl:has-[[data-slot=nav-tools]]:[--bottom-nav-clearance:calc(4.25rem+env(safe-area-inset-bottom))]',
+  'sm:has-[[data-slot=nav-tools]]:[--toast-clearance:calc(4.25rem+env(safe-area-inset-bottom))]',
+  'max-sm:has-[[data-slot=bottom-bar][data-variant=docked]]:[--toast-clearance:calc(4rem+env(safe-area-inset-bottom))]',
 ].join(' ');
 
 /**

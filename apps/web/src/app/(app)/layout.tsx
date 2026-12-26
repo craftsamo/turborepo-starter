@@ -10,7 +10,7 @@ import {
 
 /** The top bar stays attached to the edge; on mobile it carries only the logo. */
 const toolbarVariant: NavigationVariant = 'docked';
-/** The mobile bottom bar floats over the page. */
+/** On mobile the bottom bar floats over the page. */
 const bottomNavVariant: NavigationVariant = 'floating';
 /** System-style glass, like the iOS tab bar. */
 const bottomNavSurface: NavigationSurface = 'glass';
@@ -22,10 +22,10 @@ const bottomNavLabels: NavigationLabels = 'visible';
  *
  * Owns the page chrome as an app shell: a fixed-height flex column that never
  * scrolls, with the `Toolbar` pinned at the top on every viewport and the
- * `BottomNav` (mobile) pinned at the bottom. Each page (or a nested route-group
- * layout) owns the `Screen` between them so it can choose `flow`, `full`, or
- * `snap` behavior and place its `Footer` explicitly. Route groups without
- * chrome (e.g. auth) omit this layout.
+ * `BottomNav` at the bottom, which has the tabs on mobile and only the tools
+ * from `sm` up. Each page (or a nested route-group layout) owns the `Screen`
+ * between them so it can choose `flow`, `full`, or `snap` behavior and place its
+ * `Footer` explicitly. Route groups without chrome (e.g. auth) omit this layout.
  * @param {LayoutProps} props - The layout properties.
  */
 export default async function AppLayout(props: LayoutProps) {

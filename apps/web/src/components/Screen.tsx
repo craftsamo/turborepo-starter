@@ -34,8 +34,8 @@ type ScreenProps = ComponentProps<'main'> & VariantProps<typeof screenVariants>;
  * as a `flex-1` child and scrolls internally, so the chrome around it (toolbar,
  * bottom nav) stays pinned. It is itself a flex column, so a `flex-1` page
  * child fills the space above the footer. A trailing spacer as tall as
- * `--bottom-nav-clearance` (zero unless a floating bottom bar overlays the page
- * on mobile) keeps final content clear of that bar; when the page ends with a
+ * `--bottom-nav-clearance` (zero unless something of the navigation overlays the
+ * end of the page) keeps final content clear of it; when the page ends with a
  * `Footer`, the footer takes the clearance itself and the spacer is skipped. In
  * `snap` mode the spacer is also a snap point, so the true end stays reachable.
  * Every app page (the 404 document is the exception) roots its tree here.

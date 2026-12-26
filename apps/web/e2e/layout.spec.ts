@@ -23,6 +23,7 @@ const routes = [
 
 const toolbar = (page: Page) => page.locator('header[data-variant]');
 const toolbarNav = (page: Page) => toolbar(page).getByRole('navigation', { name: 'Primary' });
+/** On a phone the bar with the tabs; from sm up only the tools, in the corner. */
 const bottomBar = (page: Page) => page.locator('[data-slot="bottom-bar"]');
 const bottomNav = (page: Page) => bottomBar(page).getByRole('navigation', { name: 'Primary' });
 const screen = (page: Page) => page.locator('main[data-mode]');
@@ -65,10 +66,10 @@ for (const { path, heading } of routes) {
         label: 'Toolbar vs page heading',
       });
 
-      // Bottom: after scrolling to the end, the (possibly floating) bottom bar
-      // must not cover the last content. A page ending in the shared Footer
-      // lets the footer take the clearance itself; any other page relies on
-      // the Screen spacer.
+      // Bottom: after scrolling to the end, the (possibly floating) bottom bar,
+      // or the tools it is from sm up, must not cover the last content. A page
+      // ending in the shared Footer lets the footer take the clearance itself;
+      // any other page relies on the Screen spacer.
       await screen(page).evaluate((el) => {
         el.scrollTo({ top: el.scrollHeight, behavior: 'instant' });
       });
@@ -92,45 +93,52 @@ for (const { path, heading } of routes) {
           `footer must reach the end of the scroll region (${Math.round(emptyBand)}px empty band)`,
         ).toBeLessThanOrEqual(1);
       } else {
-        await expectNoOverlap(bottomBar(page), screen(page).locator(':scope > :last-child'), {
-          label: 'Bottom bar vs last content',
-        });
+        // The column of the last section; on a desktop the corner is beside it.
+        const last = screen(page).locator(':scope > :last-child > :first-child');
+        await expectNoOverlap(bottomBar(page), last, { label: 'Bottom bar vs last content' });
       }
     });
   });
 }
 
-test.describe('layout invariants: bottom bar clearance', () => {
-  test('is defined exactly while the floating bottom bar is shown', async ({ page }) => {
+test.describe('layout invariants: clearance', () => {
+  test('leaves room for what lies over the end of the page, and no more', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: routes[0].heading })).toBeVisible();
-    const clearance = await page.evaluate(() =>
-      getComputedStyle(document.body).getPropertyValue('--bottom-nav-clearance').trim(),
-    );
-    const bar = page.locator('[data-slot="bottom-bar"][data-variant="floating"]');
-    const floating = await bar.isVisible();
-    expect(clearance !== '', `--bottom-nav-clearance is "${clearance}"`).toBe(floating);
-    if (!floating) return;
+    await settle(bottomBar(page));
 
-    // The bar sits at the top of the page, so wait for any transition to settle.
-    await settle(bar);
-    const labels = await bar.getAttribute('data-labels');
-    const { px, footprint } = await bar.evaluate((el) => {
+    const { px, footprint, beside } = await bottomBar(page).evaluate((el) => {
       const probe = document.createElement('div');
       probe.style.height = 'var(--bottom-nav-clearance, 0px)';
       document.body.append(probe);
       const px = probe.getBoundingClientRect().height;
       probe.remove();
-      return { px, footprint: window.innerHeight - el.getBoundingClientRect().top };
+      const bar = el.getBoundingClientRect();
+      const column = document.querySelector('[data-slot="footer"] > *')!.getBoundingClientRect();
+      return { px, footprint: window.innerHeight - bar.top, beside: bar.left >= column.right };
     });
-    expect(
-      px,
-      `clearance ${px}px must cover the bar (${footprint}px, data-labels=${labels})`,
-    ).toBeGreaterThanOrEqual(footprint);
-    expect(
-      px - footprint,
-      `clearance ${px}px leaves a small gap over the bar (${footprint}px, data-labels=${labels})`,
-    ).toBeLessThanOrEqual(16);
+    if (beside) {
+      expect(px, 'nothing lies over the page').toBe(0);
+      return;
+    }
+    expect(px, `clearance ${px}px must cover ${footprint}px`).toBeGreaterThanOrEqual(footprint);
+    expect(px - footprint, `clearance ${px}px over ${footprint}px`).toBeLessThanOrEqual(16);
+  });
+
+  test('a toast comes up clear of the bar and the tools', async ({ page }) => {
+    await page.goto('/showcase');
+    const toast = page.locator('[data-sonner-toast]');
+    // Retried, since a press before hydration does nothing.
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Increment' }).click();
+      await expect(toast.first()).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await screen(page).evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(bottomBar(page)).not.toHaveAttribute('data-hidden');
+    await settle(bottomBar(page));
+    await settle(toast.first());
+
+    await expectNoOverlap(toast.first(), bottomBar(page), { label: 'Toast vs bottom bar' });
   });
 });
 
@@ -143,18 +151,16 @@ test.describe('layout invariants: snap mode', () => {
 });
 
 test.describe('layout invariants: floating bottom bar', () => {
-  test('lets presses through to the page beside its theme button', async ({ page }) => {
+  test('lets presses through to the page beside its buttons', async ({ page }) => {
     await page.goto('/showcase');
     await expect(page.getByRole('heading', { name: routes[1].heading })).toBeVisible();
-    const box = await page
-      .locator('[data-slot="bottom-bar"][data-variant="floating"]')
-      .boundingBox();
-    test.skip(!box, 'the floating bottom bar shows only below sm');
+    test.skip(!(await bottomNav(page).isVisible()), 'only a phone has the bar');
+    const box = (await bottomBar(page).boundingBox())!;
 
-    // The theme button stands above the bar at its right end; the rest of that line is empty.
+    // The buttons stand above the tabs at the right end; the rest of that line is empty.
     const hitsPage = await page.evaluate(
       ([x, y]) => !!document.elementFromPoint(x!, y!)?.closest('main'),
-      [box!.x + 20, box!.y + 20],
+      [box.x + 20, box.y + 20],
     );
     expect(hitsPage, 'the empty line above the bar must not take presses').toBe(true);
   });
@@ -163,8 +169,8 @@ test.describe('layout invariants: floating bottom bar', () => {
     // The showcase is long enough on mobile to scroll away from both ends.
     await page.goto('/showcase');
     await expect(page.getByRole('heading', { name: routes[1].heading })).toBeVisible();
-    const bar = page.locator('[data-slot="bottom-bar"][data-variant="floating"]');
-    test.skip(!(await bar.isVisible()), 'the floating bottom bar shows only below sm');
+    test.skip(!(await bottomNav(page).isVisible()), 'only a phone has the bar');
+    const bar = bottomBar(page);
 
     // Step one snap section at a time.
     const scrollToSection = (index: number) =>

@@ -17,6 +17,15 @@ export interface NavItem {
   external?: boolean;
 }
 
+/** A button of the navigation that leads nowhere, such as the theme toggle. */
+export interface NavTool {
+  /** Accessible name. */
+  label: string;
+  /** An icon element. Where it is shown decides its size. */
+  icon: ReactNode;
+  onPress: () => void;
+}
+
 export interface NavigationVariantProps {
   /** Visual treatment of the navigation chrome. */
   variant?: NavigationVariant;

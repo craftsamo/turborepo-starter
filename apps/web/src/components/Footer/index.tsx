@@ -4,10 +4,10 @@ import { Container } from '../Container';
 import { HStack } from '../Stack';
 
 /**
- * Minimal app footer. Place it explicitly inside the page's `Screen`. On mobile
- * with a floating bottom bar its bottom padding reaches under the bar, so at
- * the end of the page the bar rests on the footer's own surface instead of on
- * an empty band below it.
+ * Minimal app footer. Place it explicitly inside the page's `Screen`. Where the
+ * navigation overlays the end of the page (`--bottom-nav-clearance`) its bottom
+ * padding reaches under it, so that it rests on the footer's own surface instead
+ * of on an empty band below it.
  */
 export const Footer = () => (
   <footer

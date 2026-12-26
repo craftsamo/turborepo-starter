@@ -4,31 +4,27 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cva } from 'class-variance-authority';
 import { cn } from '@workspace/ui/lib/utils';
-import { ThemeIcons, useThemeToggle } from '../Theme';
+import { BottomTools } from './BottomTools';
 import { navigationSurfaceVariants } from './styles';
 import type { BottomNavProps } from './types';
 import { useHideOnScroll } from './useHideOnScroll';
+import { useNavTools } from './useNavTools';
 
-const bottomBarVariants = cva('z-40 sm:hidden', {
-  variants: {
-    variant: {
-      docked: 'relative flex items-stretch border-t pb-[env(safe-area-inset-bottom)]',
-      floating:
-        'pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] mx-auto flex w-[calc(100%-2rem)] max-w-80 flex-col items-end gap-2 transition-transform duration-200 ease-out motion-reduce:transition-none',
+const bottomBarVariants = cva(
+  // From `sm` up only the tools are left of it, in the corner.
+  'z-40 sm:fixed sm:right-4 sm:bottom-[calc(1rem+env(safe-area-inset-bottom))]',
+  {
+    variants: {
+      variant: {
+        docked:
+          'max-sm:relative max-sm:flex max-sm:items-stretch max-sm:pb-[env(safe-area-inset-bottom)]',
+        /** The box also holds the empty line beside its buttons, which takes no presses. */
+        floating:
+          'pointer-events-none transition-transform duration-200 ease-out motion-reduce:transition-none max-sm:fixed max-sm:inset-x-0 max-sm:bottom-[calc(1rem+env(safe-area-inset-bottom))] max-sm:mx-auto max-sm:flex max-sm:w-[calc(100%-2rem)] max-sm:max-w-80 max-sm:flex-col-reverse max-sm:items-end max-sm:gap-2',
+      },
     },
+    defaultVariants: { variant: 'docked' },
   },
-  defaultVariants: { variant: 'docked' },
-});
-
-const navVariants = cva('', {
-  variants: {
-    variant: { docked: 'flex-1', floating: 'pointer-events-auto w-full rounded-full p-1' },
-  },
-  defaultVariants: { variant: 'docked' },
-});
-
-const toolVariants = cva(
-  'pointer-events-auto inline-flex items-center justify-center rounded-full text-foreground/80 transition-[color,background-color,transform] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]',
 );
 
 const tabVariants = cva(
@@ -78,17 +74,17 @@ const tabVariants = cva(
 );
 
 /**
- * Mobile bottom bar with only destination tabs inside its navigation landmark,
- * icons over labels like the iOS tab bar, the current tab on an inset pill when
- * floating. The theme toggle is not a destination, so it sits outside the nav:
- * above it on its own glass button when floating, at the end of the row when
- * docked. Docked stays in the app-shell flow; floating overlays the page, and
- * the empty line beside its theme button lets presses through to it. Both
- * honor the safe-area inset and are hidden from `sm` up, where the `Toolbar`
- * takes over. When floating it slides away while the page scrolls down and
- * returns on scroll up, at either end of the page and when focus enters it (see
- * `useHideOnScroll`); it stays on screen while focus is inside it. `labels`
- * hides the tab text (kept as accessible names) for a compact icon-only bar.
+ * What the navigation has at the bottom of the screen. On a phone that is a bar
+ * with a tab for every item, icons over labels like the iOS tab bar, and the
+ * tools; from `sm` up, where the `Toolbar` has the items, it is the tools alone,
+ * in the corner. The tools are not destinations, so they stay outside the
+ * landmark (see `useNavTools`).
+ *
+ * Docked, the bar stays in the app-shell flow with everything in one row, and
+ * never hides; floating, it overlays the page with the tools above it, and
+ * slides away while the page scrolls down (see `useHideOnScroll`). Both honor the
+ * safe-area inset. `labels` hides the tab text (kept as accessible names) for a
+ * compact icon-only bar.
  */
 export const BottomNav = ({
   items,
@@ -97,41 +93,43 @@ export const BottomNav = ({
   labels = 'visible',
 }: BottomNavProps) => {
   const pathname = usePathname();
-  const { toggle } = useThemeToggle();
+  const tools = useNavTools();
   const { hidden, show } = useHideOnScroll(pathname);
-  const slidAway = variant === 'floating' && hidden;
+  const docked = variant === 'docked';
 
   return (
     <div
       data-slot='bottom-bar'
       data-variant={variant}
       data-labels={labels}
-      data-hidden={slidAway || undefined}
+      data-bare={tools.length === 0 || undefined}
+      data-hidden={(!docked && hidden) || undefined}
       onFocus={show}
       className={cn(
         bottomBarVariants({ variant }),
-        variant === 'docked' && navigationSurfaceVariants({ variant, surface }),
-        slidAway &&
-          'translate-y-[calc(100%+1rem+env(safe-area-inset-bottom))] focus-within:translate-y-0',
+        'max-sm:data-hidden:not-focus-within:translate-y-[calc(100%+1rem+env(safe-area-inset-bottom))]',
       )}
     >
-      {variant === 'floating' && (
-        <button
-          type='button'
-          onClick={toggle}
-          aria-label='Toggle color theme'
-          className={cn(toolVariants(), navigationSurfaceVariants({ variant, surface }), 'size-11')}
-        >
-          <ThemeIcons />
-        </button>
+      {docked && (
+        <span
+          aria-hidden='true'
+          className={cn(
+            navigationSurfaceVariants({ variant, surface }),
+            'absolute inset-0 border-t sm:hidden',
+          )}
+        />
       )}
       <nav
         aria-label='Primary'
         className={cn(
-          navVariants({ variant }),
-          variant === 'floating' && navigationSurfaceVariants({ variant, surface }),
+          'relative sm:hidden',
+          docked
+            ? 'flex-1'
+            : [
+                navigationSurfaceVariants({ variant, surface }),
+                'pointer-events-auto w-full rounded-full p-1',
+              ],
         )}
-        data-variant={variant}
       >
         <ul className='flex items-stretch'>
           {items.map((item) => {
@@ -155,16 +153,10 @@ export const BottomNav = ({
           })}
         </ul>
       </nav>
-      {variant === 'docked' && (
-        <button
-          type='button'
-          onClick={toggle}
-          aria-label='Toggle color theme'
-          className={cn(tabVariants({ variant, labels }), 'w-20 shrink-0 border-0 bg-transparent')}
-        >
-          <ThemeIcons />
-          <span className={labels === 'hidden' ? 'sr-only' : undefined}>Theme</span>
-        </button>
+      {tools.length > 0 && (
+        <div className={cn('relative', docked && 'flex items-center max-sm:pr-1')}>
+          <BottomTools tools={tools} surface={surface} docked={docked} />
+        </div>
       )}
     </div>
   );

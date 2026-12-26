@@ -6,7 +6,6 @@ import { cn } from '@workspace/ui/lib/utils';
 import Logo from '../../../public/image/logo.svg';
 import { Container } from '../Container';
 import { HStack } from '../Stack';
-import { ThemeToggle } from '../Theme';
 import { navigationSurfaceVariants } from './styles';
 import { ToolbarLink } from './ToolbarLink';
 import type { NavigationProps } from './types';
@@ -37,11 +36,11 @@ const toolbarSurfaceVariants = cva('h-12 sm:h-16', {
 
 /**
  * Top bar shown on every viewport. It always carries the logo, and from the
- * `sm` breakpoint up the primary navigation and the theme toggle, which the
- * `BottomNav` takes over on mobile. Docked mode stays in the app-shell flow
- * while floating mode overlays the viewport as an inset capsule. `surface`
- * picks an opaque or a glass fill. Both modes clear the top safe-area inset,
- * which `viewport-fit=cover` lets the page reach on notched devices.
+ * `sm` breakpoint up the primary navigation, which the `BottomNav` takes over
+ * on mobile. Docked mode stays in the app-shell flow while floating mode
+ * overlays the viewport as an inset capsule. `surface` picks an opaque or a
+ * glass fill. Both modes clear the top safe-area inset, which
+ * `viewport-fit=cover` lets the page reach on notched devices.
  */
 export const Toolbar = ({ items, variant = 'docked', surface = 'solid' }: NavigationProps) => (
   <header
@@ -72,19 +71,16 @@ export const Toolbar = ({ items, variant = 'docked', surface = 'solid' }: Naviga
             <p className='text-base font-bold'>Turborepo Starter</p>
           </Link>
 
-          <HStack gap={1} className={cn('hidden sm:flex', variant === 'docked' && '-mr-2')}>
-            <HStack asChild gap={1}>
-              <nav aria-label='Primary'>
-                {items
-                  .filter((item) => item.href !== '/')
-                  .map((item) => (
-                    <Button key={item.href} asChild variant='ghost' size='sm'>
-                      <ToolbarLink href={item.href} label={item.label} external={item.external} />
-                    </Button>
-                  ))}
-              </nav>
-            </HStack>
-            <ThemeToggle />
+          <HStack asChild gap={1} className={cn('hidden sm:flex', variant === 'docked' && '-mr-2')}>
+            <nav aria-label='Primary'>
+              {items
+                .filter((item) => item.href !== '/')
+                .map((item) => (
+                  <Button key={item.href} asChild variant='ghost' size='sm'>
+                    <ToolbarLink href={item.href} label={item.label} external={item.external} />
+                  </Button>
+                ))}
+            </nav>
           </HStack>
         </div>
       </HStack>

@@ -73,7 +73,9 @@ export default async function RootLayout(props: LayoutProps) {
             {props.children}
             <NextTopLoader color='var(--primary)' height={2} shadow={false} showSpinner={false} />
             <Toaster
-              offset={{ bottom: 'max(24px, var(--bottom-nav-clearance, 0px))' }}
+              offset={{
+                bottom: 'max(24px, var(--bottom-nav-clearance, 0px), var(--toast-clearance, 0px))',
+              }}
               mobileOffset={{
                 bottom:
                   'max(calc(5rem + env(safe-area-inset-bottom)), var(--bottom-nav-clearance, 0px))',

@@ -1,12 +1,24 @@
 import '@testing-library/dom';
 import { act, render, screen, userEvent, within } from '../../testUtils';
 import { ToolbarLink } from '../../../components/Navigation/ToolbarLink';
-import { BottomNav, navItems, type BottomNavProps } from '../../../components/Navigation';
+import {
+  BottomNav,
+  navItems,
+  type BottomNavProps,
+  type NavTool,
+} from '../../../components/Navigation';
 
 let pathname = '/showcase/streaming';
 vi.mock('next/navigation', () => ({
   usePathname: () => pathname,
 }));
+
+/** What a project makes of the tools main has. */
+let change = (tools: NavTool[]) => tools;
+vi.mock('../../../components/Navigation/useNavTools', async (importActual) => {
+  const actual = await importActual<typeof import('../../../components/Navigation/useNavTools')>();
+  return { useNavTools: () => change(actual.useNavTools()) };
+});
 
 const getBar = () => document.querySelector<HTMLElement>('[data-slot="bottom-bar"]');
 const getTabs = () => screen.getByRole('navigation', { name: 'Primary' });
@@ -58,6 +70,7 @@ const withScreen = async (
 
 beforeEach(() => {
   pathname = '/showcase/streaming';
+  change = (tools) => tools;
 });
 
 describe('BottomNav hide on scroll', () => {
@@ -130,6 +143,34 @@ describe('BottomNav tabs', () => {
       expect(getBar()).toHaveAttribute('data-labels', 'hidden');
     },
   );
+});
+
+describe('BottomNav tools', () => {
+  const language = (onPress = vi.fn()): NavTool => ({
+    label: 'Switch to Japanese',
+    icon: <svg />,
+    onPress,
+  });
+
+  it('has a button for each', async () => {
+    const onPress = vi.fn();
+    change = (own) => [language(onPress), ...own];
+    const { user } = await renderBar();
+
+    await user.click(screen.getByRole('button', { name: 'Switch to Japanese' }));
+
+    expect(onPress).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: 'Toggle color theme' })).toBeInTheDocument();
+  });
+
+  it('leaves no line for them when there are none', async () => {
+    change = () => [];
+    await renderBar();
+
+    expect(within(getBar()!).queryByRole('button')).toBeNull();
+    // How much room the page leaves for the bar then is told by this.
+    expect(getBar()).toHaveAttribute('data-bare');
+  });
 });
 
 describe('ToolbarLink', () => {
