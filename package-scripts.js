@@ -44,6 +44,7 @@ module.exports = {
     },
     format: {
       default: `npx turbo run format`,
+      check: `npx turbo run format:check`,
       web: `npx turbo run format --filter=web`,
       packages: {
         default: `npx turbo run format --filter=@workspace/ui --filter=@workspace/constants --filter=@workspace/types`,

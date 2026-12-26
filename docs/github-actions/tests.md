@@ -23,7 +23,8 @@ still gets a verdict that other workflows can follow, such as Release Drafter.
 1. **Trigger**: Push/PR to `main` or manual dispatch
 2. **Filter**: Detect script and web changes
 3. **Script tests**: Typecheck and test the repository scripts
-4. **Setup**: Install Node.js 24.x, cache dependencies, lint, and typecheck
+4. **Setup**: Install Node.js 24.x, cache dependencies, check formatting, lint,
+   and typecheck
 5. **Prepare**: Prune monorepo and install dependencies (CI mode)
 6. **Build**: Build the application for unit/component tests
 7. **Test**: Run the unit/component test suite
@@ -36,7 +37,7 @@ still gets a verdict that other workflows can follow, such as Release Drafter.
 | --------------- | ----------------------------------------- | ----------------------- |
 | changes         | Detect file changes in relevant paths     | Always runs             |
 | script-tests    | Typecheck and test repository scripts     | Runs for script changes |
-| setup           | Install, lint, and typecheck              | Runs for web changes    |
+| setup           | Install, check format, lint and typecheck | Runs for web changes    |
 | test            | Build and test the application            | Runs if setup succeeds  |
 | e2e             | Run Playwright against the built web app  | Runs for web changes    |
 | Required checks | Aggregate the required results for `main` | Always runs             |
@@ -85,9 +86,10 @@ status check before protecting `main`.
 ### Commands Executed
 
 The script-tests job installs dependencies, then runs `nps typecheck.scripts`
-and `nps test.ci.scripts`. The setup job runs `nps lint` and `nps typecheck`
-for the complete workspace. For each affected application/package, the test
-job then runs:
+and `nps test.ci.scripts`. The setup job runs `nps format.check`, `nps lint`
+and `nps typecheck` for the complete workspace. When the format check fails,
+run `nps format` and commit what it writes. For each affected
+application/package, the test job then runs:
 
 1. **Prepare (CI)**: `nps prepare.ci.{target}`
    - Prunes monorepo to specific scope

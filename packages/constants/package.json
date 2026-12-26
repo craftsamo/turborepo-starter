@@ -10,7 +10,8 @@
     "dev": "tsup --watch --onSuccess \"tsc --emitDeclarationOnly\"",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --ext .ts --max-warnings 0",
-    "format": "prettier --write \"src/**/*.{ts,tsx,md,css,json}\""
+    "format": "prettier --write \"src/**/*.{ts,tsx,md,css,json}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,md,css,json}\""
   },
   "devDependencies": {
     "@workspace/eslint": "workspace:*",

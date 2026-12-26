@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write \"src/**/*.{ts,tsx,md,css,json}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,md,css,json}\"",
     "test": "vitest run",
     "test:unit": "vitest run",
     "test:watch": "vitest --watch",
