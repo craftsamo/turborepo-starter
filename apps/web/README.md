@@ -12,17 +12,23 @@ ensure code quality.
 src/
 ├── app/                     # Next.js App Router (pages and layouts)
 │   ├── (app)/               # Main route group — app shell chrome
+│   │   ├── (wallet)/        # Routes that use an EVM wallet
 │   │   ├── layout.tsx       # h-svh frame: Toolbar + page content + BottomNav
 │   │   └── page.tsx         # Screen + mode-aware Section(s) + Footer
+│   ├── api/                 # Route handlers
 │   ├── global-not-found.tsx # 404 document (self-contained)
 │   └── layout.tsx           # Root layout (slim: Providers + Toaster)
 ├── components/              # Shared server-safe primitives + chrome
 │   ├── Center / Stack       # Layout primitives (VStack/HStack presets)
 │   ├── Container / Screen   # Page width + mode-aware scroll region
 │   ├── Navigation / Footer  # App chrome (Toolbar + BottomNav; destinations in items.tsx)
-│   └── Providers/           # State management & theme providers
+│   ├── Providers/           # State management & theme providers
+│   └── Wallet/              # EVM wallet connection and transactions
+├── config/                  # App-wide choices, such as the EVM chain
+├── contracts/               # Addresses and ABIs of the contracts the app calls
 ├── lib/                     # Utility functions
 ├── middlewares/             # Next.js middleware
+├── server/                  # Server-only code: chain reads, rate limit, log redaction
 ├── store/                   # Redux store configuration
 ├── tests/                   # Test files
 ├── types/                   # TypeScript type definitions
@@ -71,6 +77,11 @@ The server will start at `http://localhost:3000`.
 ## 📚 Available Commands
 
 For more details, see [package-scripts](../../package-scripts.js).
+
+## 🔗 EVM Wallets and Contracts
+
+How to choose the chain and the wallets, call your own contract, and what to do
+before production: [docs/evm.md](../../docs/evm.md).
 
 ## 📖 Code Style & Guidelines
 

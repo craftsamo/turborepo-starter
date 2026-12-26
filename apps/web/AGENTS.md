@@ -12,6 +12,8 @@ For general rules and code style guidelines, see @AGENTS.md.
 - `next-themes` for theming, `sonner` for toasts (via `@workspace/ui`).
 - UI primitives from `@workspace/ui/components/*`; shared types from
   `@workspace/types/web`.
+- `viem` for EVM wallets and chain reads, with no wallet library on top (see
+  `docs/evm.md` at the repository root).
 
 ### Layout
 
@@ -23,18 +25,26 @@ src/
     (app)/                  # main route group — owns page chrome (app shell)
       layout.tsx            # h-svh frame: Toolbar (logo; tabs sm+) + page-owned Screen + BottomNav (tabs + menu xs; tools)
       page.tsx              # home page — composes Screen + Section(s) + Footer
+      (wallet)/             # routes that use a wallet — its layout holds WalletProvider
+    api/                    # route handlers
   components/               # app-wide shared components (server-safe primitives + chrome)
-    index.ts                # barrel: Center, Container, Heading, Screen, Section, Stack, Text (server-safe only)
+    index.ts                # barrel: Center, Container, Heading, Screen, Section, Spinner, Stack, Text (server-safe only)
     Container.tsx           # page width + horizontal padding (single source)
     Heading.tsx             # canonical heading scale (as prop for semantics)
     Text.tsx                # body text tone variants (body/muted/lead)
     Screen.tsx              # page scroll region (mode: flow/full/snap; smooth/hideScrollbar)
     Section.tsx             # semantic page section; follows parent Screen mode
     Center.tsx              # centering frame (axis + min: none/screen); asChild
+    Spinner.tsx             # busy mark on a control (decorative; the control carries aria-busy)
     Stack.tsx               # flex stack primitive + VStack/HStack presets (gap/align/justify/wrap/collapse); asChild
     Navigation/             # chrome: Toolbar + BottomNav; items.tsx (destinations), useNavTools.tsx (theme toggle etc.)
     Footer/                 # app footer (minimal, slim)
     Providers/              # client providers (ReduxTool, NextTheme) — 'use client'
+    Wallet/                 # injected EVM wallets: ConnectWallet, WalletProvider/useWallet, knownWallets, messages
+      transaction/          # useTransaction (chain switch, send, receipt) + TransactionNotice
+  config/                   # app-wide choices (chain.ts: the EVM chain)
+  contracts/                # address + ABI of each contract the app calls
+  server/                   # server-only: RPC client, chain reads, route-handler rate limit, log redaction
   store/
     index.ts                # configureStore + typed hooks (useAppDispatch/useAppSelector)
     slices/                 # createSlice reducers (default-exported)
@@ -147,6 +157,22 @@ src/
   `middlewares/`, export from `middlewares/index.ts`, then register in the
   `chain([...])` array (top-to-bottom execution order). `ratelimit` is
   available but commented out by default.
+- **Wallets**: a route that needs a wallet goes in the `(app)/(wallet)` group,
+  whose layout holds `WalletProvider`; never move the provider to a layout above
+  it, or every page would touch the browser's wallet. Connect with
+  `ConnectWallet`, read the connection with `useWallet`, and key what shows an
+  account's data by its address. Send with `useTransaction` + `TransactionNotice`.
+  Its `id` names the one thing the transaction is for (`pay:<order>`), and its
+  status outlives the component: never copy it into component state, or a person
+  who comes back could pay twice. All wallet copy goes through
+  `useWalletMessages`. A known wallet is one entry in `knownWallets.ts`. Do not
+  add wagmi or a wallet kit.
+- **Chain reads**: read the chain on the server through `getRpcClient()`
+  (`server/rpc.ts`), never from a client component. `WEB_RPC_URL` can carry a
+  provider key: no `NEXT_PUBLIC_` name, and log a failure only through
+  `describeError`. Take an address in a POST body, not in a URL, and rate limit
+  a route handler that spends the RPC quota (`server/rateLimit.ts`). A connected
+  address is not a proven one: never authorize by it.
 - **404**: `global-not-found.tsx` renders its own HTML document and composes its
   layout inline (`<main>` + `Container`) with the shared `Heading` / `Text`
   primitives from `@/components` and an inline back-home `Button` + `Link`. Do
@@ -200,8 +226,11 @@ Test utilities:
   that wraps components in `RouterContext` + `ReduxToolProvider` +
   `ThemeProvider`. Use it instead of raw `@testing-library/react` `render`.
 - `src/tests/vitest.setup.js` mocks `matchMedia`, `IntersectionObserver`,
-  `ResizeObserver`, `scrollBy`, `next/router` and the logo image. Add global
-  mocks here.
+  `ResizeObserver`, `scrollBy`, `next/router`, `server-only` and the logo image.
+  Add global mocks here.
+- Wallets are never real in a test: `src/tests/helpers/fakeWallet.ts`
+  for Vitest, `e2e/standInWallet.ts` for Playwright, with `e2e/standInWeth.ts`
+  answering for the balances endpoint. No test may reach an RPC node.
 - Server components are async — `await` the component before rendering:
   `render(await RootPage())`, wrapped in `act`/`waitFor` as needed.
 - Local Playwright runs own `WEB_E2E_PORT` (3100 by default) and never reuse an
