@@ -1,4 +1,4 @@
-import { findCurrent } from '../../../components/Navigation/selectItems';
+import { findCurrent, MAX_TABS, pickTabs } from '../../../components/Navigation/selectItems';
 import type { NavItem } from '../../../components/Navigation';
 
 const item = (href: string, extra: Partial<NavItem> = {}): NavItem => ({
@@ -6,6 +6,25 @@ const item = (href: string, extra: Partial<NavItem> = {}): NavItem => ({
   href,
   icon: null,
   ...extra,
+});
+
+const hrefs = (items: NavItem[]) => items.map(({ href }) => href);
+
+describe('pickTabs', () => {
+  it('has the items marked primary, in their order', () => {
+    const items = [item('/a'), item('/b', { primary: true }), item('/c', { primary: true })];
+
+    expect(hrefs(pickTabs(items))).toEqual(['/b', '/c']);
+  });
+
+  it('has the first ones when none is marked, and never more than fit', () => {
+    const items = ['/a', '/b', '/c', '/d', '/e', '/f'].map((href) => item(href));
+    const marked = items.map((each) => ({ ...each, primary: true }));
+
+    expect(hrefs(pickTabs(items))).toEqual(['/a', '/b', '/c', '/d']);
+    expect(pickTabs(marked)).toHaveLength(MAX_TABS);
+    expect(hrefs(pickTabs(items.slice(0, 2)))).toEqual(['/a', '/b']);
+  });
 });
 
 describe('findCurrent', () => {

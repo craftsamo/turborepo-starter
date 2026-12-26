@@ -4,17 +4,22 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cva } from 'class-variance-authority';
 import { cn } from '@workspace/ui/lib/utils';
+import { BottomMenu, MenuButton, Scrim } from './BottomMenu';
 import { BottomTools } from './BottomTools';
-import { findCurrent } from './selectItems';
-import { currentFill, currentText, navigationSurfaceVariants, restingText, timing } from './styles';
+import { NavList } from './NavList';
+import { findCurrent, pickTabs } from './selectItems';
+import { currentFill, currentText, restingText, timing } from './styles';
 import type { BottomNavProps } from './types';
 import { useDisclosure } from './useDisclosure';
 import { useHideOnScroll } from './useHideOnScroll';
 import { useNavTools } from './useNavTools';
 
+/** From `sm` up the `Toolbar` has the tabs. */
+const PHONE = '(width < 40rem)';
+
 const barVariants = cva(
   // From `sm` up only the tools are left of it, in the corner.
-  'transition-[translate] sm:fixed sm:right-4 sm:bottom-[calc(1rem+env(safe-area-inset-bottom))]',
+  'group/bar transition-[translate] sm:fixed sm:right-4 sm:bottom-[calc(1rem+env(safe-area-inset-bottom))]',
   {
     variants: {
       variant: {
@@ -29,13 +34,6 @@ const barVariants = cva(
     },
   },
 );
-
-/** The fill of the bar, under the tabs and the tools. */
-const groundVariants = cva('absolute inset-x-0 bottom-0 sm:hidden', {
-  variants: {
-    variant: { docked: 'min-h-full border-t', floating: 'min-h-(--bar) rounded-full' },
-  },
-});
 
 const tabVariants = cva(
   'flex w-full select-none flex-col items-center justify-center text-xs transition-[color,background-color,scale] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:scale-[0.97] [&_svg]:size-5 [&_svg]:shrink-0',
@@ -62,41 +60,56 @@ const tabVariants = cva(
 
 /**
  * What the navigation has at the bottom of the screen. On a phone that is a bar
- * with a tab for every item, icons over labels like the iOS tab bar, and the
- * tools; from `sm` up, where the `Toolbar` has the items, it is the tools alone,
- * in the corner. The tools are not destinations, so they stay outside the
- * landmark (see `useNavTools`).
+ * with up to four tabs, like the iOS tab bar, the tools and a button for the
+ * menu, which has every item; from `sm` up, where the `Toolbar` has the tabs, it
+ * is the tools alone, in the corner.
+ *
+ * Opening the menu, the bar itself grows upwards into it: the tabs and the tools
+ * go, and the button moves into its corner. The button shows only when the menu
+ * has more than the tabs, be it only a `menuHeader`. The tools are not
+ * destinations, so they stay outside the landmarks (see `useNavTools`).
  *
  * Docked, the bar stays in the app-shell flow with everything in one row, and
- * never hides; floating, it overlays the page with the tools above it, and
+ * never hides; floating, it overlays the page with the buttons above it, and
  * slides away while the page scrolls down (see `useHideOnScroll`). Both honor the
- * safe-area inset. `labels` hides the tab text (kept as accessible names) for a
- * compact icon-only bar.
+ * safe-area inset.
  */
 export const BottomNav = ({
   items,
+  menuHeader,
   variant = 'docked',
   surface = 'solid',
   labels = 'visible',
 }: BottomNavProps) => {
   const pathname = usePathname();
   const tools = useNavTools();
+  const menu = useDisclosure(PHONE);
   const toolbox = useDisclosure();
   const { hidden, show } = useHideOnScroll(pathname);
 
+  const tabs = pickTabs(items);
+  const currentTab = findCurrent(tabs, pathname);
   const current = findCurrent(items, pathname);
+  const hasMenu = tabs.length < items.length || !!menuHeader;
+  const hasButtons = hasMenu || tools.length > 0;
+
   const docked = variant === 'docked';
-  const slidAway = hidden && !toolbox.open;
+  const slidAway = hidden && !menu.open && !toolbox.open;
   /** Whether a tab is only its icon. */
   const compact = labels === 'hidden';
+  /** The tabs and the tools go before the menu comes, so the two are never read at once. */
+  const givesWay =
+    'transition-opacity delay-75 duration-200 group-data-open/bar:opacity-0 group-data-open/bar:delay-0 group-data-open/bar:duration-100';
 
   return (
-    <div className='relative z-40'>
+    <div {...menu.root} className='relative z-40'>
+      <Scrim open={menu.open} onPress={menu.close} />
       <div
         data-slot='bottom-bar'
         data-variant={variant}
         data-labels={labels}
-        data-bare={tools.length === 0 || undefined}
+        data-bare={!hasButtons || undefined}
+        data-open={menu.open || undefined}
         data-hidden={(!docked && slidAway) || undefined}
         onFocus={show}
         className={cn(
@@ -107,19 +120,21 @@ export const BottomNav = ({
       >
         <nav
           aria-label='Primary'
+          inert={menu.open}
           className={cn(
             'pointer-events-auto relative z-10 sm:hidden',
             docked ? 'min-w-0 flex-1' : 'w-full border border-transparent p-1',
+            givesWay,
           )}
         >
           <ul className='flex items-stretch'>
-            {items.map((tab) => (
+            {tabs.map((tab) => (
               <li key={tab.href} className='min-w-0 flex-1'>
                 <Link
                   href={tab.href}
-                  aria-current={tab === current ? 'page' : undefined}
+                  aria-current={tab === currentTab ? 'page' : undefined}
                   {...(tab.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                  className={tabVariants({ variant, compact, current: tab === current })}
+                  className={tabVariants({ variant, compact, current: tab === currentTab })}
                 >
                   {tab.icon}
                   <span className={compact ? 'sr-only' : 'max-w-full truncate'}>{tab.label}</span>
@@ -129,19 +144,31 @@ export const BottomNav = ({
           </ul>
         </nav>
 
-        {tools.length > 0 && (
+        {hasButtons && (
           <div className={cn('relative z-10 flex', docked ? 'items-center max-sm:pr-1' : 'gap-2')}>
-            <BottomTools tools={tools} toolbox={toolbox} surface={surface} docked={docked} />
+            <div inert={menu.open} className={givesWay}>
+              <BottomTools tools={tools} toolbox={toolbox} surface={surface} docked={docked} />
+            </div>
+            {hasMenu && (
+              <MenuButton
+                variant={variant}
+                surface={surface}
+                current={!menu.open && !!current && !currentTab}
+                {...menu.button}
+              />
+            )}
           </div>
         )}
 
-        <span
-          aria-hidden='true'
-          className={cn(
-            navigationSurfaceVariants({ variant, surface }),
-            groundVariants({ variant }),
-          )}
-        />
+        <BottomMenu variant={variant} surface={surface} header={menuHeader} content={menu.content}>
+          {/* Items that go on below the edge fade there, so the list is seen to scroll. */}
+          <NavList
+            items={items}
+            current={current}
+            onNavigate={menu.close}
+            className='min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 [mask-image:linear-gradient(to_top,transparent,black_0.75rem)]'
+          />
+        </BottomMenu>
       </div>
     </div>
   );

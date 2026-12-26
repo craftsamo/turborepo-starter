@@ -1,9 +1,11 @@
+import { createPortal } from 'react-dom';
 import '@testing-library/dom';
 import { act, render, screen, userEvent, within } from '../../testUtils';
 import {
   BottomNav,
   navItems,
   type BottomNavProps,
+  type NavItem,
   type NavTool,
 } from '../../../components/Navigation';
 
@@ -21,6 +23,8 @@ vi.mock('../../../components/Navigation/useNavTools', async (importActual) => {
 
 const getBar = () => document.querySelector<HTMLElement>('[data-slot="bottom-bar"]');
 const getTabs = () => screen.getByRole('navigation', { name: 'Primary' });
+const getMenu = () => screen.getByRole('navigation', { name: 'Menu' });
+const getMenuButton = () => screen.getByRole('button', { name: 'Menu' });
 
 const names = (element: HTMLElement) =>
   within(element)
@@ -108,13 +112,24 @@ describe('BottomNav hide on scroll', () => {
       expect(getBar()).not.toHaveAttribute('data-hidden');
     });
   });
+
+  it('stays while the menu is open', async () => {
+    await withScreen(async (scrollTo) => {
+      const { user } = await renderBar({ variant: 'floating' });
+      await user.click(getMenuButton());
+
+      scrollTo(1000);
+
+      expect(getBar()).not.toHaveAttribute('data-hidden');
+    });
+  });
 });
 
 describe('BottomNav tabs', () => {
-  it('has a tab for every item, and marks the parent of a page without one', async () => {
+  it('has a tab for the primary items, and marks the parent of a page without one', async () => {
     await renderBar();
 
-    expect(names(getTabs())).toEqual(navItems.map(({ label }) => label));
+    expect(names(getTabs())).toEqual(['Home', 'Showcase', 'GitHub']);
     expect(within(getTabs()).getByRole('link', { current: 'page' })).toHaveTextContent('Showcase');
   });
 
@@ -142,6 +157,114 @@ describe('BottomNav tabs', () => {
       expect(getBar()).toHaveAttribute('data-labels', 'hidden');
     },
   );
+});
+
+describe('BottomNav menu', () => {
+  it('has every item and marks the one of the page itself', async () => {
+    await renderBar({ menuHeader: 'Demo user' });
+
+    expect(names(getMenu())).toEqual(navItems.map(({ label }) => label));
+    expect(within(getMenu()).getByRole('link', { current: 'page' })).toHaveTextContent('Streaming');
+    expect(within(getMenu()).getByRole('link', { name: 'GitHub' })).toHaveAttribute(
+      'target',
+      '_blank',
+    );
+    expect(screen.getByText('Demo user')).toBeInTheDocument();
+  });
+
+  it('has a button only when it holds more than the tabs', async () => {
+    const fits: NavItem[] = navItems.filter(({ primary }) => primary);
+    const { unmount } = await renderBar({ items: fits });
+    expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull();
+
+    unmount();
+    await renderBar({ items: fits, menuHeader: 'Demo user' });
+    expect(getMenuButton()).toBeInTheDocument();
+  });
+
+  it('leaves no line for buttons when there is neither a tool nor a menu', async () => {
+    change = () => [];
+    await renderBar({ items: navItems.slice(0, 1) });
+
+    expect(within(getBar()!).queryByRole('button')).toBeNull();
+    // How much room the page leaves for the bar then is told by this.
+    expect(getBar()).toHaveAttribute('data-bare');
+  });
+
+  it('takes the place of the tabs and the tools while it is open', async () => {
+    const { user } = await renderBar();
+    const theme = screen.getByRole('button', { name: 'Toggle color theme' });
+    expect(getMenuButton()).toHaveAttribute('aria-expanded', 'false');
+    expect(getMenu().closest('[inert]')).not.toBeNull();
+
+    await user.click(getMenuButton());
+
+    expect(getMenuButton()).toHaveAttribute('aria-expanded', 'true');
+    expect(getMenu().closest('[inert]')).toBeNull();
+    expect(getTabs()).toHaveAttribute('inert');
+    expect(theme.closest('[inert]')).not.toBeNull();
+  });
+
+  it('closes on Escape and gives the focus back to its button', async () => {
+    const { user } = await renderBar();
+    await user.click(getMenuButton());
+    act(() => within(getMenu()).getByRole('link', { name: 'Streaming' }).focus());
+
+    await user.keyboard('{Escape}');
+
+    expect(getMenuButton()).toHaveAttribute('aria-expanded', 'false');
+    expect(getMenuButton()).toHaveFocus();
+  });
+
+  it('closes when an item is chosen', async () => {
+    const { user } = await renderBar();
+    await user.click(getMenuButton());
+
+    // Whether it already takes presses is a matter of its transition, which jsdom does not run.
+    act(() => within(getMenu()).getByRole('link', { name: 'Home' }).click());
+
+    expect(getMenuButton()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('closes when the page changes without a press in it', async () => {
+    const { rerender, user } = await renderBar();
+    await user.click(getMenuButton());
+
+    pathname = '/';
+    rerender();
+
+    expect(getMenuButton()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('closes on a press outside and when the focus moves on to the page', async () => {
+    const { user } = await renderBar();
+    const outside = screen.getByRole('button', { name: 'On the page' });
+    await user.click(getMenuButton());
+    await user.click(document.querySelector('[data-slot="nav-scrim"]')!);
+    expect(getMenuButton()).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(getMenuButton());
+    act(() => outside.focus());
+    expect(getMenuButton()).toHaveAttribute('aria-expanded', 'false');
+    expect(outside).toHaveFocus();
+  });
+});
+
+describe('BottomNav menu header', () => {
+  it('may open something elsewhere in the document, which takes its own Escape', async () => {
+    const list = (
+      <button type='button' onKeyDown={(event) => event.preventDefault()}>
+        In a portal
+      </button>
+    );
+    const { user } = await renderBar({ menuHeader: createPortal(list, document.body) });
+    await user.click(getMenuButton());
+
+    await user.click(screen.getByRole('button', { name: 'In a portal' }));
+    await user.keyboard('{Escape}');
+
+    expect(getMenuButton()).toHaveAttribute('aria-expanded', 'true');
+  });
 });
 
 describe('BottomNav tools', () => {
@@ -174,24 +297,16 @@ describe('BottomNav tools', () => {
     expect(button).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it.each(['a press on the page', 'Escape'])('puts them away on %s', async (what) => {
+  it.each(['a press on the page', 'the menu', 'Escape'])('puts them away on %s', async (what) => {
     change = (tools) => [language(), ...tools];
     const { user } = await renderBar();
     const button = screen.getByRole('button', { name: 'Preferences' });
     await user.click(button);
 
     if (what === 'Escape') await user.keyboard('{Escape}');
+    else if (what === 'the menu') await user.click(getMenuButton());
     else await user.click(screen.getByRole('button', { name: 'On the page' }));
 
     expect(button).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('leaves no line for them when there are none', async () => {
-    change = () => [];
-    await renderBar();
-
-    expect(within(getBar()!).queryByRole('button')).toBeNull();
-    // How much room the page leaves for the bar then is told by this.
-    expect(getBar()).toHaveAttribute('data-bare');
   });
 });
