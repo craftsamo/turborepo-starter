@@ -1,4 +1,5 @@
 import 'server-only';
+import { readChanges, writeChanges } from '@/server/changes';
 import { requireUser } from '@/server/session';
 import type { Order, OrderStatus, Sales, SalesDay } from '@/types/order';
 import { createSampleOrders, SAMPLE_NOW } from './sample';
@@ -27,11 +28,13 @@ export interface OrderFilter {
 const searchableText = ({ id, customer, items }: Order) =>
   [id, customer.name, customer.email, ...items.map((item) => item.product)].join(' ').toLowerCase();
 
-/** Orders, newest first. */
+/** The orders as this visitor has them, newest first. */
 async function readOrders({ status, search = '' }: OrderFilter = {}): Promise<Order[]> {
   await requireUser();
+  const changed = new Map((await readChanges()).statuses);
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   return orders
+    .map((order) => ({ ...order, status: changed.get(order.id) ?? order.status }))
     .filter((order) => !status || order.status === status)
     .filter((order) => words.every((word) => searchableText(order).includes(word)));
 }
@@ -53,6 +56,12 @@ export async function findOrders({ limit, oldestFirst, ...filter }: OrderQuery):
 
 export async function getOrder(id: number): Promise<Order | undefined> {
   return (await readOrders()).find((order) => order.id === id);
+}
+
+export async function saveOrderStatus(id: number, status: OrderStatus): Promise<void> {
+  await requireUser();
+  const { statuses } = await readChanges();
+  await writeChanges({ statuses: [...statuses.filter(([other]) => other !== id), [id, status]] });
 }
 
 /** What was sold from the start of a day up to a moment, `days` days later at most. */

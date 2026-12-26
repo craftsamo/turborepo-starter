@@ -1,4 +1,13 @@
-import { countOrders, findOrders, getNow, getSales } from '../../server/orders';
+import { cookies } from 'next/headers';
+import { CHANGES_COOKIE } from '../../server/changes';
+import {
+  countOrders,
+  findOrders,
+  getNow,
+  getOrder,
+  getSales,
+  saveOrderStatus,
+} from '../../server/orders';
 import { createSampleOrders } from '../../server/orders/sample';
 import type { SalesDay } from '../../types/order';
 
@@ -69,5 +78,25 @@ describe('order queries', () => {
     expect(previous.map(({ day }) => day)).toEqual(['2026-06-25', '2026-06-26', '2026-06-27']);
     expect(sum(current)).toBe(count('2026-06-28T00:00', '2026-06-30T18:30'));
     expect(sum(previous)).toBe(count('2026-06-25T00:00', '2026-06-27T18:30'));
+  });
+});
+
+describe('the status of an order', () => {
+  beforeEach(async () => {
+    (await cookies()).delete(CHANGES_COOKIE);
+  });
+
+  it('is changed for every query, and can be changed back', async () => {
+    const [order] = await findOrders({ status: 'to-ship', limit: 1 });
+    const before = await countOrders({ status: 'to-ship' });
+
+    await saveOrderStatus(order!.id, 'shipped');
+
+    expect(await getOrder(order!.id)).toEqual({ ...order, status: 'shipped' });
+    expect(await countOrders({ status: 'to-ship' })).toBe(before - 1);
+
+    await saveOrderStatus(order!.id, 'to-ship');
+
+    expect(await countOrders({ status: 'to-ship' })).toBe(before);
   });
 });

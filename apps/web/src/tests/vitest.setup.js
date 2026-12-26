@@ -54,3 +54,15 @@ vi.mock('next/router', () => ({
 
 // The real module throws outside a server build.
 vi.mock('server-only', () => ({}));
+
+// There is no request to take cookies from, so each test file has a jar of its own.
+vi.mock('next/headers', () => {
+  const jar = new Map();
+  return {
+    cookies: async () => ({
+      get: (name) => (jar.has(name) ? { name, value: jar.get(name) } : undefined),
+      set: (name, value) => jar.set(name, value),
+      delete: (name) => jar.delete(name),
+    }),
+  };
+});
