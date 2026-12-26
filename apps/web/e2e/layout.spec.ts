@@ -6,6 +6,7 @@ import {
   expectScreenOwnsScroll,
   expectSectionsFillScreen,
 } from '@workspace/playwright';
+import { ALICE, installWallets, metamask, phantom, rabby } from './standInWallet';
 
 /**
  * Layout invariants — geometry contracts that must hold on every route at
@@ -19,6 +20,7 @@ const routes = [
   { path: '/', heading: 'Build from a stronger starting point.' },
   { path: '/showcase', heading: 'Built to be touched.' },
   { path: '/showcase/streaming', heading: 'Watch the server arrive in stages.' },
+  { path: '/showcase/wallet', heading: 'Bring your own wallet.' },
 ] as const;
 
 const toolbar = (page: Page) => page.locator('[data-slot="toolbar"]');
@@ -194,6 +196,45 @@ test.describe('layout invariants: snap mode', () => {
     });
 
     expect(top).toBe(0);
+  });
+});
+
+test.describe('layout invariants: wallet chooser', () => {
+  test('scrolls inside the viewport when its wallets do not fit', async ({ page }) => {
+    // A phone held sideways, with more wallets than it has room for.
+    const viewport = { width: 667, height: 375 };
+    const others = Array.from({ length: 5 }, (_, index) => ({
+      name: `Wallet ${index}`,
+      rdns: `com.example.wallet${index}`,
+      account: ALICE,
+    }));
+    await page.setViewportSize(viewport);
+    await installWallets(page, [metamask, phantom, rabby, ...others]);
+    await page.goto('/showcase/wallet');
+    const connect = page.getByRole('button', { name: 'Connect wallet', exact: true });
+    await expect(connect).not.toHaveAttribute('aria-busy', 'true');
+    await connect.click();
+
+    const dialog = page.getByRole('dialog');
+    // The dialog zooms in; measure it once it has settled.
+    await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    const box = (await dialog.boundingBox())!;
+    expect(box.x, 'dialog left edge').toBeGreaterThanOrEqual(0);
+    expect(box.y, 'dialog top edge').toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, 'dialog right edge').toBeLessThanOrEqual(viewport.width);
+    expect(box.y + box.height, 'dialog bottom edge').toBeLessThanOrEqual(viewport.height);
+    expect(
+      await dialog.evaluate((el) => el.scrollHeight - el.clientHeight),
+      'the wallets must overflow the dialog for this test to check anything',
+    ).toBeGreaterThan(0);
+
+    const last = dialog.getByRole('listitem').getByRole('button').last();
+    await last.scrollIntoViewIfNeeded();
+    const lastBox = (await last.boundingBox())!;
+    expect(lastBox.y, 'last button top inside the dialog').toBeGreaterThanOrEqual(box.y);
+    expect(lastBox.y + lastBox.height, 'last button bottom inside the dialog').toBeLessThanOrEqual(
+      box.y + box.height,
+    );
   });
 });
 
