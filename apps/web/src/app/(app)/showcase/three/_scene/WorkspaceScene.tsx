@@ -12,7 +12,7 @@ const CAMERA: ComponentProps<typeof SceneCanvas>['camera'] = {
   fov: 30,
 };
 
-const COLOR_TOKENS = ['primary', 'secondary'] as const;
+const COLOR_TOKENS = ['primary', 'secondary', 'muted-foreground'] as const;
 
 type WorkspaceSceneProps = Omit<ComponentProps<typeof LayerStack>, 'colors'>;
 
@@ -42,7 +42,7 @@ const SceneContents = ({ selected, expanded, turning, onSelect }: WorkspaceScene
         colors={colors}
         onSelect={onSelect}
       />
-      <Floor />
+      <Floor colors={colors} />
       {/* Zoom stays off so the wheel scrolls the page. Damping lets the view glide on after a
           drag. */}
       <OrbitControls
