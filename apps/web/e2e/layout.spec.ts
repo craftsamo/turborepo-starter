@@ -26,6 +26,7 @@ const toolbarNav = (page: Page) => toolbar(page).getByRole('navigation', { name:
 /** On a phone the bar with the tabs; from sm up only the tools, in the corner. */
 const bottomBar = (page: Page) => page.locator('[data-slot="bottom-bar"]');
 const bottomNav = (page: Page) => bottomBar(page).getByRole('navigation', { name: 'Primary' });
+const menuButton = (page: Page) => page.getByRole('button', { name: 'Menu' });
 const screen = (page: Page) => page.locator('main[data-mode]');
 
 /**
@@ -39,6 +40,16 @@ const settle = (locator: Locator) =>
       await Promise.allSettled(running().map((animation) => animation.finished));
     }
   });
+
+/** Opens the menu of a phone; retried, since a press before hydration does nothing. */
+const openMenu = async (page: Page) => {
+  await expect(async () => {
+    await menuButton(page).click();
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
+  }).toPass();
+  await settle(bottomBar(page));
+};
+const menuList = (page: Page) => page.getByRole('navigation', { name: 'Menu' });
 
 for (const { path, heading } of routes) {
   test.describe(`layout invariants: ${path}`, () => {
@@ -194,5 +205,44 @@ test.describe('layout invariants: floating bottom bar', () => {
     expect(box!.y + box!.height, 'focused bar must stay inside the viewport').toBeLessThanOrEqual(
       page.viewportSize()!.height,
     );
+  });
+
+  test('grows into a menu that the screen has room for', async ({ page }) => {
+    await page.goto('/showcase');
+    test.skip(!(await menuButton(page).isVisible()), 'only a phone has the menu');
+    const closed = (await bottomNav(page).boundingBox())!;
+
+    await openMenu(page);
+
+    const menu = (await page.locator('[data-slot="bottom-menu"]').boundingBox())!;
+    expect(menu.x, 'left edge of the bar').toBeCloseTo(closed.x, 0);
+    expect(menu.width, 'width of the bar').toBeCloseTo(closed.width, 0);
+    expect(menu.y + menu.height, 'bottom edge of the bar').toBeCloseTo(closed.y + closed.height, 0);
+    expect(menu.y, 'top edge').toBeGreaterThanOrEqual(0);
+    // The button that opened it is the × in its lower right corner.
+    const button = (await menuButton(page).boundingBox())!;
+    expect(menu.x + menu.width - (button.x + button.width), 'gap to the right').toBeCloseTo(12, 0);
+    expect(menu.y + menu.height - (button.y + button.height), 'gap below').toBeCloseTo(12, 0);
+    for (const row of await menuList(page).getByRole('link').all()) {
+      await expectNoOverlap(row, menuButton(page), { label: 'Item vs the closing button' });
+    }
+  });
+
+  test('scrolls its menu to the last item on a screen too low for it', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 260 });
+    await page.goto('/showcase');
+    await openMenu(page);
+    const menu = (await page.locator('[data-slot="bottom-menu"]').boundingBox())!;
+    expect(menu.y, 'top edge of the menu').toBeGreaterThanOrEqual(0);
+
+    const last = menuList(page).getByRole('link').last();
+    const canBePressed = () =>
+      last.evaluate((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      });
+    expect(await canBePressed(), 'the list must overflow for this to check anything').toBe(false);
+    await last.scrollIntoViewIfNeeded();
+    expect(await canBePressed(), 'the last item').toBe(true);
   });
 });

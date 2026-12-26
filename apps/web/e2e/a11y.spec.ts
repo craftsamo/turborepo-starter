@@ -41,6 +41,26 @@ const routes: ReadonlyArray<{
 ];
 
 for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the open menu of a phone meets text contrast (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto('/showcase');
+    const menu = page.getByRole('button', { name: 'Menu' });
+    test.skip(!(await menu.isVisible()), 'from sm up every item has a tab');
+    await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${colorScheme}\\b`));
+    // Retried, since a press before hydration does nothing.
+    await expect(async () => {
+      await menu.click();
+      await expect(menu).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
+    }).toPass();
+    // The list lies on glass over the page, and must have come in full.
+    await page
+      .locator('[data-slot="bottom-bar"]')
+      .evaluate((el) =>
+        Promise.all(el.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+      );
+    await expectNoContrastViolations(page);
+  });
+
   for (const { path, ready } of routes) {
     test(`${path} meets text contrast (${colorScheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
