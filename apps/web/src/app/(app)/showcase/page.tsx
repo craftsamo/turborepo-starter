@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowDown, ArrowRight, Blocks, Layers3, Zap } from 'lucide-react';
 import { Button } from '@workspace/ui/components/button';
 import { Container, Heading, HStack, Screen, Section, Text, VStack } from '@/components';
-import { StateFeedbackDemo, ThemeLayoutDemo } from './_components';
+import { LayerIllustration, StateFeedbackDemo, ThemeLayoutDemo } from './_components';
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -109,6 +109,34 @@ export default async function ShowcasePage() {
             </VStack>
             <ThemeLayoutDemo />
           </VStack>
+        </Container>
+      </Section>
+
+      <Section id='depth' className='justify-center py-8 sm:py-24'>
+        <Container>
+          <div className='grid items-center gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16'>
+            <VStack gap={4}>
+              <Text variant='eyebrow' className='font-mono uppercase tracking-widest'>
+                Depth / 04
+              </Text>
+              <Heading as='h2' level={2}>
+                The same system in 3D.
+              </Heading>
+              <Text variant='muted' measure='prose'>
+                A React Three Fiber scene uses the same theme tokens and shares its state with the
+                interface around it. three.js loads on that page only.
+              </Text>
+              <Button asChild className='w-full sm:w-fit'>
+                <Link href='/showcase/three'>
+                  Open 3D workspace
+                  <ArrowRight />
+                </Link>
+              </Button>
+            </VStack>
+            <div className='rounded-xl border bg-card p-5 shadow-sm'>
+              <LayerIllustration className='mx-auto h-56 sm:h-80' />
+            </div>
+          </div>
         </Container>
       </Section>
     </Screen>
