@@ -2,10 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Moon, Sun } from 'lucide-react';
 import { cva } from 'class-variance-authority';
 import { cn } from '@workspace/ui/lib/utils';
-import { useThemeToggle } from '../Theme';
+import { ThemeIcons, useThemeToggle } from '../Theme';
 import { navigationSurfaceVariants } from './styles';
 import type { BottomNavProps } from './types';
 import { useHideOnScroll } from './useHideOnScroll';
@@ -76,13 +75,6 @@ const tabVariants = cva(
       active: false,
     },
   },
-);
-
-const ThemeIcons = () => (
-  <>
-    <Sun aria-hidden='true' className='size-5 dark:hidden' />
-    <Moon aria-hidden='true' className='hidden size-5 dark:block' />
-  </>
 );
 
 /**

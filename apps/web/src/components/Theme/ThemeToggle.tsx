@@ -1,7 +1,7 @@
 'use client';
 
-import { Moon, Sun } from 'lucide-react';
 import { Button } from '@workspace/ui/components/button';
+import { ThemeIcons } from './ThemeIcons';
 import { useThemeToggle } from './useThemeToggle';
 
 /**
@@ -17,8 +17,7 @@ export const ThemeToggle = ({ className }: { className?: string }) => {
       aria-label='Toggle color theme'
       onClick={toggle}
     >
-      <Sun aria-hidden='true' className='size-5 dark:hidden' />
-      <Moon aria-hidden='true' className='hidden size-5 dark:block' />
+      <ThemeIcons />
     </Button>
   );
 };
