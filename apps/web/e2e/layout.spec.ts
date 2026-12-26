@@ -174,6 +174,27 @@ test.describe('layout invariants: snap mode', () => {
     await expect(page.getByRole('heading', { name: 'Built to be touched.' })).toBeVisible();
     await expectSectionsFillScreen(page);
   });
+
+  test('a page opens at its top, however slowly its sections arrive', async ({ page }) => {
+    await page.goto('/showcase');
+    await expect(page.getByRole('heading', { name: 'Built to be touched.' })).toBeVisible();
+
+    // On a slow connection the screen can be laid out before its first section is there.
+    const top = await screen(page).evaluate(async (el) => {
+      const painted = () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        });
+      const sections = [...el.children];
+      el.replaceChildren();
+      await painted();
+      el.append(...sections);
+      await painted();
+      return el.scrollTop;
+    });
+
+    expect(top).toBe(0);
+  });
 });
 
 test.describe('layout invariants: floating bottom bar', () => {
