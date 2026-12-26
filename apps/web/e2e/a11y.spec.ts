@@ -38,6 +38,14 @@ const routes: ReadonlyArray<{
       await expect(page.getByText('Secondary payload arrived')).toBeVisible();
     },
   },
+  {
+    path: '/showcase/wallet',
+    ready: async (page) => {
+      await expect(page.getByRole('heading', { name: 'Bring your own wallet.' })).toBeVisible();
+      // Detection of the browser's wallets has ended once this shows.
+      await expect(page.getByText('No wallet found')).toBeVisible();
+    },
+  },
 ];
 
 for (const colorScheme of ['light', 'dark'] as const) {

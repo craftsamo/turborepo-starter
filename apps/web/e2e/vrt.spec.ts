@@ -62,6 +62,15 @@ const shots: ReadonlyArray<{
       await page.mouse.move(0, 0);
     },
   },
+  {
+    path: '/showcase/wallet',
+    slug: 'wallet',
+    ready: async (page) => {
+      await expect(page.getByRole('heading', { name: 'Bring your own wallet.' })).toBeVisible();
+      // Detection of the browser's wallets has ended once this shows.
+      await expect(page.getByText('No wallet found')).toBeVisible();
+    },
+  },
 ];
 
 test.describe('visual regression', () => {
