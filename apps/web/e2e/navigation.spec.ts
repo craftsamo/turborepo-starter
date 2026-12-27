@@ -7,6 +7,8 @@ const menu = (page: Page) => page.getByRole('navigation', { name: 'Menu' });
 /** The tabs of the bar that is on screen: at the bottom of a phone, else at the top. */
 const tabs = (page: Page) =>
   page.getByRole('navigation', { name: 'Primary' }).filter({ visible: true });
+/** Its name changes with the theme, and says none before hydration. */
+const themeButton = (page: Page) => page.getByRole('button', { name: /\btheme\b/ });
 
 /**
  * Presses the theme button until the theme changes. Before hydration a press
@@ -17,7 +19,7 @@ const toggleTheme = async (page: Page) => {
   const html = page.locator('html');
   const dark = await html.evaluate((el) => el.classList.contains('dark'));
   await expect(async () => {
-    await page.getByRole('button', { name: 'Toggle color theme' }).click();
+    await themeButton(page).click();
     await expect(html).toHaveClass(new RegExp(`\\b${dark ? 'light' : 'dark'}\\b`), {
       timeout: 1_000,
     });
@@ -32,8 +34,22 @@ const openMenu = async (page: Page) => {
 test('the theme button works where it stands', async ({ page }) => {
   await page.goto('/showcase');
 
+  await expect(themeButton(page)).toHaveAccessibleName('Light theme, switch to dark');
   // A real press, since the button lies on glass over the page.
   await toggleTheme(page);
+  await expect(themeButton(page)).toHaveAccessibleName('Dark theme, switch to light');
+});
+
+test('a stored theme is named without a hydration error', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
+
+  await page.goto('/showcase');
+
+  await expect(themeButton(page)).toHaveAccessibleName('Dark theme, switch to light');
+  expect(errors).toEqual([]);
 });
 
 test('marks a pressed tab before its page has come', async ({ page }) => {
