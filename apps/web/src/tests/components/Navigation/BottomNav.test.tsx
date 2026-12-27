@@ -1,4 +1,6 @@
 import { createPortal } from 'react-dom';
+import { renderToString } from 'react-dom/server';
+import { ThemeProvider } from 'next-themes';
 import '@testing-library/dom';
 import { act, render, screen, userEvent, within } from '../../testUtils';
 import {
@@ -77,6 +79,8 @@ beforeEach(() => {
   pathname = '/showcase/streaming';
   change = (tools) => tools;
   push.mockClear();
+  // The theme a test has chosen.
+  localStorage.clear();
 });
 
 describe('BottomNav hide on scroll', () => {
@@ -161,7 +165,9 @@ describe('BottomNav tabs', () => {
       for (const nav of screen.getAllByRole('navigation')) {
         expect(within(nav).queryByRole('button')).toBeNull();
       }
-      expect(screen.getByRole('button', { name: 'Toggle color theme' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Light theme, switch to dark' }),
+      ).toBeInTheDocument();
     },
   );
 
@@ -221,7 +227,7 @@ describe('BottomNav menu', () => {
 
   it('takes the place of the tabs and the tools while it is open', async () => {
     const { user } = await renderBar();
-    const theme = screen.getByRole('button', { name: 'Toggle color theme' });
+    const theme = screen.getByRole('button', { name: 'Light theme, switch to dark' });
     expect(getMenuButton()).toHaveAttribute('aria-expanded', 'false');
     expect(getMenu().closest('[inert]')).not.toBeNull();
 
@@ -298,6 +304,7 @@ describe('BottomNav menu header', () => {
 
 describe('BottomNav tools', () => {
   const language = (onPress = vi.fn()): NavTool => ({
+    id: 'language',
     label: 'Switch to Japanese',
     icon: <svg data-testid='language-icon' />,
     text: '日本語',
@@ -307,7 +314,7 @@ describe('BottomNav tools', () => {
   it('has a single tool itself', async () => {
     await renderBar();
 
-    expect(screen.getByRole('button', { name: 'Toggle color theme' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Light theme, switch to dark' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Preferences' })).toBeNull();
   });
 
@@ -325,6 +332,30 @@ describe('BottomNav tools', () => {
 
     expect(onPress).toHaveBeenCalledOnce();
     expect(button).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('names the theme that is on, and keeps the focus as the name changes', async () => {
+    // Of several, each is found by its key.
+    change = (tools) => [language(), ...tools];
+    const { user } = await renderBar();
+    await user.click(screen.getByRole('button', { name: 'Preferences' }));
+    const theme = screen.getByRole('button', { name: 'Light theme, switch to dark' });
+
+    await user.click(theme);
+
+    expect(theme).toHaveAccessibleName('Dark theme, switch to light');
+    expect(theme).toHaveFocus();
+  });
+
+  it('names no theme before hydration, even where it could be known', () => {
+    // The markup has to equal that of the server, which cannot know it.
+    const html = renderToString(
+      <ThemeProvider defaultTheme='dark'>
+        <BottomNav items={navItems} />
+      </ThemeProvider>,
+    );
+
+    expect(html).toContain('aria-label="Toggle color theme"');
   });
 
   it.each(['a press on the page', 'the menu', 'Escape'])('puts them away on %s', async (what) => {

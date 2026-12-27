@@ -34,7 +34,9 @@ export interface NavItem {
 
 /** A button of the navigation that leads nowhere, such as the theme toggle. */
 export interface NavTool {
-  /** Accessible name. */
+  /** Tells the tools apart. It stays the same while the label changes. */
+  id: string;
+  /** Accessible name. It may change with what a press does. */
   label: string;
   /** An icon element. Where it is shown decides its size. */
   icon: ReactNode;

@@ -98,7 +98,7 @@ export const BottomTools = ({
       >
         {tools.map((tool, index) => (
           <ToolButton
-            key={tool.label}
+            key={tool.id}
             tool={tool}
             icons={icons}
             toolLabels={toolLabels}
