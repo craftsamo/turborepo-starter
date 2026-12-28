@@ -10,6 +10,13 @@ export interface KnownWallet {
   /** The universal link that opens `pageUrl` in the wallet app's in-app browser. */
   openInApp: (pageUrl: string) => string;
   /**
+   * The link to the app's own URL scheme that does the same, for a browser that does not hand
+   * universal links to apps; it leads nowhere without the app. No documentation describes these
+   * links (MetaMask's and Rabby's are read from the source of their apps, Phantom's is what other
+   * sites use), so check them again if they stop opening the app.
+   */
+  openInAppByScheme: (pageUrl: string) => string;
+  /**
    * Whether `window.ethereum` is this wallet, for a browser where it does not announce itself over
    * EIP-6963.
    */
@@ -56,6 +63,15 @@ const isGenuineMetaMask = (provider: InjectedProvider) => {
   return !IMPERSONATOR_FLAGS.some((flag) => provider[flag]);
 };
 
+// What follows the prefix of each wallet's universal link and of its URL scheme link.
+const metaMaskTarget = (pageUrl: string) => `dapp/${pageUrl.replace(/^https?:\/\//, '')}`;
+
+const phantomTarget = (pageUrl: string) =>
+  `browse/${encodeURIComponent(pageUrl)}?ref=${encodeURIComponent(new URL(pageUrl).origin)}`;
+
+const rabbyTarget = (pageUrl: string) =>
+  `go.rabby.io/mobile/?_cmd=open-dapp&dapp=${encodeURIComponent(pageUrl)}`;
+
 /**
  * The wallets offered by name, keyed by EIP-6963 `rdns`; any other wallet in the browser can still
  * be connected. To offer another one, add an entry here and its icon under `public/wallets/`. The
@@ -67,17 +83,16 @@ export const KNOWN_WALLETS: Readonly<Record<string, KnownWallet>> = {
     name: 'MetaMask',
     icon: '/wallets/metamask.svg',
     download: 'https://metamask.com/download',
-    openInApp: (pageUrl) => `https://link.metamask.io/dapp/${pageUrl.replace(/^https?:\/\//, '')}`,
+    openInApp: (pageUrl) => `https://link.metamask.io/${metaMaskTarget(pageUrl)}`,
+    openInAppByScheme: (pageUrl) => `metamask://${metaMaskTarget(pageUrl)}`,
     isInjected: isGenuineMetaMask,
   },
   'app.phantom': {
     name: 'Phantom',
     icon: '/wallets/phantom.svg',
     download: 'https://phantom.com/download',
-    openInApp: (pageUrl) =>
-      `https://phantom.com/ul/browse/${encodeURIComponent(pageUrl)}?ref=${encodeURIComponent(
-        new URL(pageUrl).origin,
-      )}`,
+    openInApp: (pageUrl) => `https://phantom.com/ul/${phantomTarget(pageUrl)}`,
+    openInAppByScheme: (pageUrl) => `phantom://${phantomTarget(pageUrl)}`,
     isInjected: (provider) => Boolean(provider.isPhantom),
   },
   'io.rabby': {
@@ -86,8 +101,8 @@ export const KNOWN_WALLETS: Readonly<Record<string, KnownWallet>> = {
     download: 'https://rabby.io/',
     // The link is read from the source of Rabby's app (RabbyHub/rabby-mobile); its developer docs
     // do not describe it, so check it again if it stops opening the app.
-    openInApp: (pageUrl) =>
-      `https://go.rabby.io/mobile/?_cmd=open-dapp&dapp=${encodeURIComponent(pageUrl)}`,
+    openInApp: (pageUrl) => `https://${rabbyTarget(pageUrl)}`,
+    openInAppByScheme: (pageUrl) => `rabbygo://${rabbyTarget(pageUrl)}`,
     isInjected: (provider) => Boolean(provider.isRabby),
   },
 };

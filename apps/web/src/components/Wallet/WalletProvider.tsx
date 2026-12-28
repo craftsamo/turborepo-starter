@@ -48,7 +48,7 @@ interface WalletProviderProps {
   children: ReactNode;
   /**
    * Query parameters of the page to keep in the links that reopen it in a wallet app, such as a
-   * referral code. All others are dropped: the links go through the wallets' own servers.
+   * referral code. All others are dropped: universal links can go through the wallets' own servers.
    */
   linkQueryParams?: readonly string[];
 }

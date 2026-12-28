@@ -19,6 +19,8 @@ const messages = {
   missingDesktop: 'Install a wallet extension, then reload this page.',
   openIn: (wallet: string) => `Open in ${wallet}`,
   install: (wallet: string) => `Get ${wallet}`,
+  get: 'Get',
+  asksFirst: 'Your browser asks before it switches to the app.',
   otherOpen: 'Open in another wallet',
   otherInstall: 'Get another wallet',
   copyUrl: "Copy this page's URL",

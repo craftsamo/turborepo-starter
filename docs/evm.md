@@ -35,6 +35,12 @@ Known wallets are MetaMask, Phantom and Rabby. Every other wallet that follows
 [EIP-6963](https://eips.ethereum.org/EIPS/eip-6963) can be connected too.
 `window.ethereum` is offered only while no wallet announces itself that way.
 
+In Brave on an iPhone or iPad the app links differ. The usual ones are universal
+links, which Brave opens as web pages in a private tab, and MetaMask's page then
+leads to the App Store. The links there use each app's own URL scheme instead.
+Brave asks before it switches to the app, which the page says, and without the
+app such a link leads nowhere, so a download link stands beside each.
+
 After a reload the page reconnects without a prompt, unless the person
 disconnected in that tab. Addresses are never stored.
 
@@ -128,7 +134,7 @@ orders, the second would show the payment of the first.
 - **Try real wallets.** The E2E tests use stand-ins. On the wallets you support,
   connect, disconnect and reload, decline, start from another network, and change
   the network and the account while a transaction is pending. Open each app link
-  on an iPhone and an Android phone.
+  on an iPhone and an Android phone, and in a private tab of Brave on an iPhone.
 
 ## Limits
 
@@ -136,8 +142,9 @@ orders, the second would show the payment of the first.
   WalletConnect is not supported, so a computer cannot connect to a wallet on a
   phone by QR code.
 - EVM chains only.
-- Rabby's app link is read from the source of its app, not from documentation,
-  and may change without notice.
+- No documentation describes Rabby's app link or the URL schemes used in Brave on
+  iOS, so they may change without notice. They are read from the source of the
+  apps, except Phantom's scheme, which is the one other sites use.
 - A reload forgets a transaction that is under way, and another tab does not know
   about it. The wallet lists it.
 - The receipt is read through the wallet. While the wallet is on another network,
@@ -149,7 +156,8 @@ orders, the second would show the payment of the first.
 
 `e2e/standInWallet.ts` installs wallets that answer from memory, and
 `e2e/standInWeth.ts` stands in for the balances endpoint, so no test reaches a
-node. The unit tests use `src/tests/helpers/fakeWallet.ts`.
+node. `e2e/braveOnIphone.ts` makes the page take its browser for Brave on an
+iPhone. The unit tests use `src/tests/helpers/fakeWallet.ts`.
 
 ## Remove the Demo
 
@@ -165,7 +173,7 @@ Delete these under `apps/web/`:
 - the wallet entries in the lists of `e2e/layout.spec.ts`, `e2e/a11y.spec.ts` and
   `e2e/vrt.spec.ts`, with the `wallet-*` baselines
 
-The connection stays, and so do its tests. Point `e2e/wallet.spec.ts` and the
-wallet chooser test in `e2e/layout.spec.ts` at a page of your own that renders
-`ConnectWallet`; the keyboard test there expects the heading that page passes as
-`focusFallbackRef`.
+The connection stays, and so do its tests. Point `e2e/wallet.spec.ts`, and the
+wallet chooser and wallet apps tests in `e2e/layout.spec.ts`, at a page of your
+own that renders `ConnectWallet`; the keyboard test in the first expects the
+heading that page passes as `focusFallbackRef`.
