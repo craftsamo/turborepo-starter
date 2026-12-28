@@ -72,6 +72,38 @@ describe('openInApp', () => {
   });
 });
 
+describe('openInAppByScheme', () => {
+  it('opens the page in the MetaMask in-app browser', () => {
+    expect(KNOWN_WALLETS['io.metamask']?.openInAppByScheme(PAGE_URL)).toBe(
+      'metamask://dapp/app.example.com/showcase/wallet',
+    );
+  });
+
+  it('opens the page in the Phantom in-app browser', () => {
+    expect(KNOWN_WALLETS['app.phantom']?.openInAppByScheme(PAGE_URL)).toBe(
+      'phantom://browse/https%3A%2F%2Fapp.example.com%2Fshowcase%2Fwallet?ref=https%3A%2F%2Fapp.example.com',
+    );
+  });
+
+  it('opens the page in the Rabby Wallet in-app browser', () => {
+    expect(KNOWN_WALLETS['io.rabby']?.openInAppByScheme(PAGE_URL)).toBe(
+      'rabbygo://go.rabby.io/mobile/?_cmd=open-dapp&dapp=https%3A%2F%2Fapp.example.com%2Fshowcase%2Fwallet',
+    );
+  });
+
+  it('keeps the query of the page URL', () => {
+    expect(KNOWN_WALLETS['io.metamask']?.openInAppByScheme(PAGE_URL_WITH_QUERY)).toBe(
+      'metamask://dapp/app.example.com/showcase/wallet?ref=abc',
+    );
+    expect(KNOWN_WALLETS['app.phantom']?.openInAppByScheme(PAGE_URL_WITH_QUERY)).toBe(
+      'phantom://browse/https%3A%2F%2Fapp.example.com%2Fshowcase%2Fwallet%3Fref%3Dabc?ref=https%3A%2F%2Fapp.example.com',
+    );
+    expect(KNOWN_WALLETS['io.rabby']?.openInAppByScheme(PAGE_URL_WITH_QUERY)).toBe(
+      'rabbygo://go.rabby.io/mobile/?_cmd=open-dapp&dapp=https%3A%2F%2Fapp.example.com%2Fshowcase%2Fwallet%3Fref%3Dabc',
+    );
+  });
+});
+
 describe('walletIcon', () => {
   it('uses the bundled icon of a known rdns, even when the wallet announces its own', () => {
     expect(walletIcon(info({ rdns: 'io.metamask', icon: 'data:image/svg+xml;base64,AAAA' }))).toBe(

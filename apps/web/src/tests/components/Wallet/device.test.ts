@@ -1,4 +1,4 @@
-import { currentPageUrl, isMobileDevice } from '@/components/Wallet/device';
+import { currentPageUrl, isBraveOnIos, isMobileDevice } from '@/components/Wallet/device';
 
 const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
@@ -44,6 +44,29 @@ describe('isMobileDevice', () => {
         userAgentData: { mobile: false },
       }),
     ).toBe(false);
+  });
+});
+
+describe('isBraveOnIos', () => {
+  const brave = {};
+
+  it('is true for Brave on an iPhone, whether or not its user agent names it', () => {
+    expect(isBraveOnIos({ userAgent: IPHONE, maxTouchPoints: 5, brave })).toBe(true);
+    expect(isBraveOnIos({ userAgent: `${IPHONE} Brave`, maxTouchPoints: 5, brave })).toBe(true);
+  });
+
+  it('is true for Brave on an iPad posing as a Mac', () => {
+    expect(isBraveOnIos({ userAgent: MAC_SAFARI, maxTouchPoints: 5, brave })).toBe(true);
+  });
+
+  it('is false for another browser on an iPhone', () => {
+    expect(isBraveOnIos({ userAgent: IPHONE, maxTouchPoints: 5 })).toBe(false);
+  });
+
+  it('is false for Brave elsewhere', () => {
+    expect(isBraveOnIos({ userAgent: ANDROID_PHONE, maxTouchPoints: 5, brave })).toBe(false);
+    expect(isBraveOnIos({ userAgent: WINDOWS_CHROME, maxTouchPoints: 0, brave })).toBe(false);
+    expect(isBraveOnIos({ userAgent: MAC_SAFARI, maxTouchPoints: 0, brave })).toBe(false);
   });
 });
 
