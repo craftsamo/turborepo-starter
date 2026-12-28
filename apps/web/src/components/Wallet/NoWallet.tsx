@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { Button } from '@workspace/ui/components/button';
-import { currentPageUrl, isMobileDevice } from './device';
+import { HStack } from '@/components';
+import { currentPageUrl, isBraveOnIos, isMobileDevice } from './device';
 import { KNOWN_WALLETS, type KnownWallet } from './knownWallets';
 import { useWalletMessages } from './messages';
 import { ROW_ICON_SIZE, WalletIcon } from './WalletIcon';
@@ -53,32 +54,60 @@ function CopyUrl() {
   );
 }
 
-/** Open the page in these wallet apps on mobile, or get them on a PC. */
+/**
+ * Open the page in these wallet apps on mobile, or get them on a PC. Brave on iOS gets links to the
+ * apps' own URL schemes, each with a download link beside it.
+ */
 export function WalletApps({ wallets }: { wallets: Array<[string, KnownWallet]> }) {
   const t = useWalletMessages();
   const { linkQueryParams } = useWallet();
   const mobile = isMobileDevice();
+  const byScheme = isBraveOnIos();
   const pageUrl = mobile ? currentPageUrl(linkQueryParams) : '';
+  const appLink = (wallet: KnownWallet) =>
+    byScheme ? wallet.openInAppByScheme(pageUrl) : wallet.openInApp(pageUrl);
 
   return (
     <>
+      {byScheme && <p className='text-sm text-muted-foreground'>{t.asksFirst}</p>}
       <ul className='flex flex-col gap-2'>
         {wallets.map(([rdns, wallet]) => (
-          <li key={rdns}>
-            <Button asChild variant='outline' className='h-12 w-full justify-start gap-3'>
-              <a
-                href={mobile ? wallet.openInApp(pageUrl) : wallet.download}
-                {...(!mobile && { target: '_blank', rel: 'noopener noreferrer' })}
+          <HStack key={rdns} asChild wrap gap={2}>
+            <li>
+              <Button
+                asChild
+                variant='outline'
+                className='h-12 max-w-full flex-1 justify-start gap-3 px-3'
               >
-                <WalletIcon
-                  info={{ id: rdns, name: wallet.name, icon: null, rdns }}
-                  size={ROW_ICON_SIZE}
-                />
-                {(mobile ? t.openIn : t.install)(wallet.name)}
-                <ExternalLink aria-hidden='true' className='ml-auto text-muted-foreground' />
-              </a>
-            </Button>
-          </li>
+                <a
+                  href={mobile ? appLink(wallet) : wallet.download}
+                  {...(!mobile && { target: '_blank', rel: 'noopener noreferrer' })}
+                >
+                  <WalletIcon
+                    info={{ id: rdns, name: wallet.name, icon: null, rdns }}
+                    size={ROW_ICON_SIZE}
+                  />
+                  {(mobile ? t.openIn : t.install)(wallet.name)}
+                  {/* With the icon, the longest name does not fit beside the download link on a 375px phone. */}
+                  {!byScheme && (
+                    <ExternalLink aria-hidden='true' className='ml-auto text-muted-foreground' />
+                  )}
+                </a>
+              </Button>
+              {byScheme && (
+                <Button asChild variant='ghost' className='h-12 px-3'>
+                  <a
+                    href={wallet.download}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    aria-label={t.install(wallet.name)}
+                  >
+                    {t.get}
+                  </a>
+                </Button>
+              )}
+            </li>
+          </HStack>
         ))}
       </ul>
       {mobile && <CopyUrl />}
