@@ -1,6 +1,7 @@
 import { type NextFetchEvent, type NextProxy, type NextRequest, NextResponse } from 'next/server';
 import type { NextMiddlewareResult } from 'next/dist/server/web/types';
 import { rateLimitConfigs, type RateLimitConfig } from '@workspace/constants';
+import { getClientIP } from '@/lib/clientIp';
 
 /**
  * Default configuration for rate limiting
@@ -33,36 +34,6 @@ function cleanupExpiredRecords(): void {
       requestCounts.delete(key);
     }
   }
-}
-
-/**
- * Retrieves the IP address of the client making the request.
- * Checks various headers including 'x-forwarded-for', 'x-real-ip', and 'cf-connecting-ip'
- * to account for proxies such as Vercel or Cloudflare.
- *
- * @param {NextRequest} request - The incoming request object.
- * @returns {string} - The client's IP address or 'unknown' if not found.
- */
-function getClientIP(request: NextRequest): string {
-  // For cases involving proxies such as Vercel and Cloudflare
-  const forwardedFor = request.headers.get('x-forwarded-for');
-  if (forwardedFor) {
-    return forwardedFor.split(',')[0]?.trim() || 'unknown';
-  }
-
-  // Check other headers as well
-  const realIP = request.headers.get('x-real-ip');
-  if (realIP) {
-    return realIP.trim();
-  }
-
-  // CF-Connecting-IP (Cloudflare)
-  const cfIP = request.headers.get('cf-connecting-ip');
-  if (cfIP) {
-    return cfIP.trim();
-  }
-
-  return 'unknown';
 }
 
 /**
@@ -123,7 +94,7 @@ function createRateLimitResponse(record: RequestRecord, config: RateLimitConfig)
  * Middleware to apply rate limiting to incoming requests.
  *
  * This function wraps another middleware and enforces rate limiting based on the provided configuration.
- * It tracks the number of requests made by each client (identified by IP address) within a specified time window
+ * It tracks the number of requests made by each client (see {@link getClientIP}) within a specified time window
  * and limits the number of allowable requests. If the limit is exceeded, a 429 response is returned.
  *
  * @param {NextProxy} proxy - The middleware to wrap with rate limiting.
@@ -138,7 +109,7 @@ export function ratelimit(proxy: NextProxy, config: Partial<RateLimitConfig> = {
   const mergedConfig = { ...DEFAULT_CONFIG, ...config };
 
   return async (request: NextRequest, event: NextFetchEvent) => {
-    const ip = getClientIP(request);
+    const ip = getClientIP(request.headers);
     const now = Date.now();
 
     // Periodic cleanup (executed with a 10% probability)
