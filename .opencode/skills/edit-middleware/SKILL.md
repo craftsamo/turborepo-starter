@@ -64,7 +64,11 @@ factory convention and top-to-bottom execution order.
    ]);
    ```
    `ratelimit` is commented out by default — uncomment when you actually want
-   it.
+   it, and only when every request comes through exactly one proxy that adds
+   the caller's address to `X-Forwarded-For` or overwrites the header. It
+   tells callers apart by the last entry; `getClientIP` in
+   `src/lib/clientIp.ts` says what happens otherwise, and is where to change
+   the entry it reads.
 4. **The `config.matcher`** in `proxy.ts:13-27` already excludes
    `_next/static`, `_next/image`, favicons, etc. Extend it only if your
    middleware needs a different match set.
