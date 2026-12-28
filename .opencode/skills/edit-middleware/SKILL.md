@@ -34,7 +34,7 @@ factory convention and top-to-bottom execution order.
 
 1. **Create the middleware factory** in `src/middlewares/<name>.ts`. A factory
    is `(proxy: NextProxy) => NextProxy` — it wraps the next middleware and
-   returns a new one. Mirror `ratelimit.ts:137-179`:
+   returns a new one. Mirror `ratelimit.ts:108-150`:
    ```ts
    import { type NextFetchEvent, type NextProxy, type NextRequest, NextResponse } from 'next/server';
 
