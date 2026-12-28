@@ -6,7 +6,16 @@ import {
   expectScreenOwnsScroll,
   expectSectionsFillScreen,
 } from '@workspace/playwright';
-import { ALICE, installWallets, metamask, phantom, rabby } from './standInWallet';
+import { braveOnIphone } from './braveOnIphone';
+import {
+  ALICE,
+  brave,
+  installWallets,
+  metamask,
+  phantom,
+  rabby,
+  type StandIn,
+} from './standInWallet';
 
 /**
  * Layout invariants — geometry contracts that must hold on every route at
@@ -52,6 +61,16 @@ const openMenu = async (page: Page) => {
   await settle(bottomBar(page));
 };
 const menuList = (page: Page) => page.getByRole('navigation', { name: 'Menu' });
+
+/** Opens the wallet chooser of the wallet page, and returns it once it has zoomed in. */
+const openWalletChooser = async (page: Page) => {
+  const connect = page.getByRole('button', { name: 'Connect wallet', exact: true });
+  await expect(connect).not.toHaveAttribute('aria-busy', 'true');
+  await connect.click();
+  const dialog = page.getByRole('dialog');
+  await settle(dialog);
+  return dialog;
+};
 
 /** Puts more tabs into the top bar than the app has, by copying its last one. */
 const addTabs = (page: Page, count: number) =>
@@ -211,13 +230,8 @@ test.describe('layout invariants: wallet chooser', () => {
     await page.setViewportSize(viewport);
     await installWallets(page, [metamask, phantom, rabby, ...others]);
     await page.goto('/showcase/wallet');
-    const connect = page.getByRole('button', { name: 'Connect wallet', exact: true });
-    await expect(connect).not.toHaveAttribute('aria-busy', 'true');
-    await connect.click();
 
-    const dialog = page.getByRole('dialog');
-    // The dialog zooms in; measure it once it has settled.
-    await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    const dialog = await openWalletChooser(page);
     const box = (await dialog.boundingBox())!;
     expect(box.x, 'dialog left edge').toBeGreaterThanOrEqual(0);
     expect(box.y, 'dialog top edge').toBeGreaterThanOrEqual(0);
@@ -236,6 +250,81 @@ test.describe('layout invariants: wallet chooser', () => {
       box.y + box.height,
     );
   });
+});
+
+test.describe('layout invariants: wallet apps in Brave on an iPhone', () => {
+  interface Place {
+    place: string;
+    /** The wallets in the browser. */
+    wallets: StandIn[];
+    /** Returns what the rows are in, which must not scroll sideways. */
+    open: (page: Page) => Promise<Locator>;
+  }
+  const places: Place[] = [
+    { place: 'the page', wallets: [], open: async (page) => screen(page) },
+    { place: 'the chooser', wallets: [brave], open: openWalletChooser },
+  ];
+  const appLink = (within: Page | Locator) => within.getByRole('link', { name: /^Open in / });
+  const downloadLink = (row: Locator) => row.getByRole('link', { name: /^Get / });
+  const sidewaysOverflow = (locator: Locator) =>
+    locator.evaluate((el) => el.scrollWidth - el.clientWidth);
+
+  /** Opens the place on a screen this wide, and returns it with the row of each wallet app. */
+  const openRows = async (page: Page, width: number, { wallets, open }: Place) => {
+    await page.setViewportSize({ width, height: 812 });
+    await braveOnIphone.setup(page);
+    await installWallets(page, wallets);
+    await page.goto('/showcase/wallet');
+    const region = await open(page);
+    await braveOnIphone.ready(page);
+    const rows = region.getByRole('listitem').filter({ has: appLink(page) });
+    await expect(rows).toHaveCount(3);
+    return { region, rows: await rows.all() };
+  };
+
+  for (const place of places) {
+    for (const width of [320, 375]) {
+      test(`nothing sticks out of ${place.place} on a ${width}px screen`, async ({ page }) => {
+        const { region, rows } = await openRows(page, width, place);
+
+        await expectNoHorizontalOverflow(page);
+        expect(
+          await sidewaysOverflow(region),
+          `${place.place} must not scroll sideways`,
+        ).toBeLessThanOrEqual(0);
+        for (const [index, row] of rows.entries()) {
+          await expectNoOverlap(appLink(row), downloadLink(row), {
+            label: `App link vs download link of row ${index}`,
+          });
+          for (const link of [appLink(row), downloadLink(row)]) {
+            expect(
+              await sidewaysOverflow(link),
+              `the text of a link in row ${index} must fit in it`,
+            ).toBeLessThanOrEqual(0);
+          }
+        }
+      });
+    }
+
+    test(`keeps the download links beside the app links in ${place.place} on a 375px screen`, async ({
+      page,
+    }) => {
+      const { rows } = await openRows(page, 375, place);
+
+      for (const [index, row] of rows.entries()) {
+        const app = (await appLink(row).boundingBox())!;
+        const download = (await downloadLink(row).boundingBox())!;
+        expect(
+          Math.abs(download.y - app.y),
+          `the download link of row ${index} must be on the line of the app link`,
+        ).toBeLessThanOrEqual(1);
+        expect(
+          download.x,
+          `the download link of row ${index} must be to the right of the app link`,
+        ).toBeGreaterThanOrEqual(app.x + app.width);
+      }
+    });
+  }
 });
 
 test.describe('layout invariants: floating bottom bar', () => {
