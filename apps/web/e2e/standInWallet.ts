@@ -50,6 +50,7 @@ export const metamask: StandIn = {
 };
 export const phantom: StandIn = { name: 'Phantom', rdns: 'app.phantom', account: BOB };
 export const rabby: StandIn = { name: 'Rabby Wallet', rdns: 'io.rabby', account: ALICE };
+export const brave: StandIn = { name: 'Brave Wallet', rdns: 'com.brave.wallet', account: ALICE };
 
 /** The hash `eth_sendTransaction` answers with, and the receipt is looked up by. */
 const SENT_HASH = `0x${'ab'.repeat(32)}`;

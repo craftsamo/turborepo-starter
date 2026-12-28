@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoContrastViolations } from '@workspace/playwright';
+import { braveOnIphone } from './braveOnIphone';
 import { connectedWallet } from './connectedWallet';
 
 /**
@@ -55,6 +56,11 @@ const routes: ReadonlyArray<{
     path: '/showcase/wallet',
     state: 'connected',
     ...connectedWallet,
+  },
+  {
+    path: '/showcase/wallet',
+    state: 'in Brave on an iPhone',
+    ...braveOnIphone,
   },
 ];
 

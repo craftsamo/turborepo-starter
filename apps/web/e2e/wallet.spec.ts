@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { braveOnIphone, IPHONE_USER_AGENT } from './braveOnIphone';
 import {
   ALICE,
   asked,
@@ -20,10 +21,14 @@ import {
 const PATH = '/showcase/wallet';
 const ALICE_SHORT = '0xf39F…2266';
 const BOB_SHORT = '0x7099…79C8';
+const DOWNLOAD_LINKS = {
+  'Get MetaMask': 'https://metamask.com/download',
+  'Get Phantom': 'https://phantom.com/download',
+  'Get Rabby Wallet': 'https://rabby.io/',
+};
 
 const IPHONE = {
-  userAgent:
-    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+  userAgent: IPHONE_USER_AGENT,
   isMobile: true,
   hasTouch: true,
 };
@@ -65,14 +70,19 @@ const expectLinks = async (page: Page, hrefs: object) => {
 
 const copyButton = (page: Page) => page.getByRole('button', { name: "Copy this page's URL" });
 
+/** The open page's URL, and the parts of it that the app links carry. */
+const currentUrlParts = (page: Page) => {
+  const pageUrl = page.url();
+  const { host, origin } = new URL(pageUrl);
+  return { pageUrl, url: encodeURIComponent(pageUrl), host, origin };
+};
+
 test.describe('on a phone', () => {
   test.use(IPHONE);
 
   test('offers to open the page in a wallet app without one', async ({ page, context }) => {
     await open(page, []);
-    const pageUrl = page.url();
-    const url = encodeURIComponent(pageUrl);
-    const { host, origin } = new URL(pageUrl);
+    const { pageUrl, url, host, origin } = currentUrlParts(page);
 
     await expectLinks(page, {
       'Open in MetaMask': `https://link.metamask.io/dapp/${host}${PATH}`,
@@ -88,6 +98,22 @@ test.describe('on a phone', () => {
   });
 });
 
+test.describe('in Brave on an iPhone', () => {
+  test("links to each wallet app's URL scheme, with its download page", async ({ page }) => {
+    await braveOnIphone.setup(page);
+    await open(page, []);
+    await braveOnIphone.ready(page);
+    const { url, host, origin } = currentUrlParts(page);
+
+    await expectLinks(page, {
+      'Open in MetaMask': `metamask://dapp/${host}${PATH}`,
+      'Open in Phantom': `phantom://browse/${url}?ref=${encodeURIComponent(origin)}`,
+      'Open in Rabby Wallet': `rabbygo://go.rabby.io/mobile/?_cmd=open-dapp&dapp=${url}`,
+      ...DOWNLOAD_LINKS,
+    });
+  });
+});
+
 test.describe('on a PC', () => {
   test.use(PC);
 
@@ -96,11 +122,7 @@ test.describe('on a PC', () => {
 
     await expect(page.getByText('No wallet found')).toBeVisible();
     await expect(connectButton(page)).toHaveCount(0);
-    await expectLinks(page, {
-      'Get MetaMask': 'https://metamask.com/download',
-      'Get Phantom': 'https://phantom.com/download',
-      'Get Rabby Wallet': 'https://rabby.io/',
-    });
+    await expectLinks(page, DOWNLOAD_LINKS);
     await expect(copyButton(page)).toHaveCount(0);
   });
 });
