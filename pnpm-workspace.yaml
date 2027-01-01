@@ -35,7 +35,10 @@ overrides:
   # GHSA-p4f5-76q4-ffq7 / CVE-2026-140097: code execution through a dev server
   # exposed to the network, fixed in 7.3.8.
   "vite": "^7.3.8"
-  "js-yaml": "^4.3.2"
+  # GHSA-2xrw-5p2q-h55j / CVE-2026-162278: memory exhaustion via repeated
+  # aliases in a sequence used as a mapping key, fixed in 4.3.3. eslint and
+  # cosmiconfig still accept earlier 4.x.
+  "js-yaml": "^4.3.3"
   "tar": "^7.5.11"
   "rollup": "^4.59.0"
   # GHSA-g3hv-75wg-m249: globparts amplification DoS, fixed only in
