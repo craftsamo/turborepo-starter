@@ -45,9 +45,15 @@ overrides:
   # function, which fails since minimatch 9 (no default export), in rules this
   # config leaves off. minimatch 11 needs brace-expansion 5.
   # GHSA-cf2h-pxjq-68xw / CVE-2026-140008 (fixed in 11.0.7) and
-  # GHSA-hqmv-qgp3-jx75 / CVE-2026-140007 (fixed in 11.0.8): require 11.0.8+.
-  "minimatch": "^11.0.8"
-  "brace-expansion": "^5.0.12"
+  # GHSA-hqmv-qgp3-jx75 / CVE-2026-140007 (fixed in 11.0.8).
+  # GHSA-49wm-jrhm-7jr8 / CVE-2026-162211 (fixed in 11.0.12),
+  # GHSA-x3pc-7mcg-p4r2 / CVE-2026-162209 (fixed in 11.0.14),
+  # GHSA-69rp-mmxg-f33g / CVE-2026-162208 (fixed in 11.0.23, and in 1.1.11 of
+  # its dependency @isaacs/nonrecursive-glob-match) and GHSA-p9q2-3w37-w9wr /
+  # CVE-2026-162207 (fixed in 11.0.25): require 11.0.25+, which needs
+  # brace-expansion 5.1.6+.
+  "minimatch": "^11.0.25"
+  "brace-expansion": "^5.1.6"
   # Dependabot #3 (GHSA-qx2v-qp2m-jg93 / CVE-2026-41305): force next's bundled
   # postcss 8.4.31 up to a patched 8.5.x. Require 8.5.18 for the later path
   # disclosure fix shared by all consumers.
